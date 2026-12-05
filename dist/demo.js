@@ -22,7 +22,7 @@ function clearUploadPreview(){
 const photoSrc=p=>p?.local?(photoURLs.get(p.id)||'assets/nature.jpg'):p?.src;
 // Retire the old default booking link in existing browser-local previews too.
 state.navigation=state.navigation.filter(n=>n.id!=='consultation');
-const defaultNavIds=new Set(['home','about','treatments','faqs','reviews','photos','story','doctor','journal','contact']);
+const defaultNavIds=new Set(['home','about','treatments','faqs','reviews','photos','story','doctor','journal','my-appointments','contact']);
 const prescriptionImages=new Map();
 let padDraft=null;
 let role='patient',panel='records',selectedPatient=null,selectedVisit=null,search='',draft=null,otp=null,otpExpires=0,otpAttempts=0,confirmResolve=null,toastTimer;
