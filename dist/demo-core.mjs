@@ -17,20 +17,27 @@ export function currentWeek(now = new Date()) {
 export const SLOTS = ['09:00','09:30','10:00','10:30','11:00','11:30','14:00','14:30','15:00','15:30','16:00','16:30','17:00'];
 export const timeLabel = time => new Date(`2000-01-01T${time}:00Z`).toLocaleTimeString('en-IN',{timeZone:'UTC',hour:'numeric',minute:'2-digit'});
 export const dateLabel = key => new Date(`${key}T12:00:00Z`).toLocaleDateString('en-IN',{timeZone:'UTC',day:'numeric',month:'short',year:'numeric'});
-export function slotAvailable(date, time, appointments, now = new Date()) {
-  const week = currentWeek(now);
-  return week.some(d=>d.key===date && !d.past) && SLOTS.includes(time) && new Date(`${date}T${time}:00+05:30`) > now && !appointments.some(a=>a.date===date && a.time===time && a.status!=='cancelled');
+export function addDays(key, days) { const d=new Date(`${key}T12:00:00Z`);d.setUTCDate(d.getUTCDate()+days);return d.toISOString().slice(0,10); }
+export function slotAvailable(date, time, appointments, now = new Date(), {horizonDays=0}={}) {
+  const today = indiaDate(now);
+  const inRange = horizonDays>0 ? date>=today && date<=addDays(today,horizonDays) : currentWeek(now).some(d=>d.key===date && !d.past);
+  return inRange && SLOTS.includes(time) && new Date(`${date}T${time}:00+05:30`) > now && !appointments.some(a=>a.date===date && a.time===time && a.status!=='cancelled');
 }
 export function can(role, action) {
-  if(role==='admin') return true;
-  if(role==='patient') return action==='cancel';
-  return role==='doctor' && ['patients','photos','visibility','notes','prescriptions','cancel'].includes(action);
+  if(role==='admin' || role==='doctor') return true;
+  return role==='patient' && action==='cancel';
+}
+export const STAFF_HORIZON_DAYS = 120;
+export const RETENTION_YEARS = {appointment:4, patient:7, default:7};
+export function retainUntil(kind, from = new Date()) {
+  const years = RETENTION_YEARS[kind] ?? RETENTION_YEARS.default, d = new Date(from);
+  d.setUTCFullYear(d.getUTCFullYear()+years);return d.toISOString().slice(0,10);
 }
 export function seedState(now = new Date()) {
   const week=currentWeek(now), today=indiaDate(now);
   return {
     version:2, hospital:'Swasthyam', removed:[], notes:{}, prescriptions:[], trash:[], cards:[],
-    navigation:[['home','Home','home'],['about','About Us','approach'],['treatments','Treatments','treatments'],['faqs','FAQs','faqs'],['reviews','Reviews','reviews'],['photos','Photos','photos'],['story','Our story','approach'],['doctor','Our doctor','doctors'],['journal','Journal','journal'],['contact','Contact','contact']].map(([id,label,target])=>({id,label,target})),
+    navigation:[['home','Home','home'],['treatments','Treatments','treatments'],['faqs','FAQs','faqs'],['reviews','Reviews','reviews'],['photos','Photos','photos'],['story','Our story','approach'],['doctor','Our doctor','doctors'],['journal','Journal','journal'],['my-appointments','My appointments','my-appointments'],['about','About Us','approach'],['contact','Contact','contact']].map(([id,label,target])=>({id,label,target})),
     visibility:{approach:true,photos:true},
     address:{title:'Swasthyam Ayurvedic Hospital',text:'Lane 5, Koregaon Park, Pune, Maharashtra 411001',hours:'Monday–Sunday · 9:00 am–5:30 pm (sample)'},
     sections:['home','care-values','treatments','approach','doctors','journey','journal','faqs','contact','photos','reviews','address','site-footer'].map(id=>({id,title:({home:'Welcome banner','care-values':'Care values',treatments:'Treatments',approach:'About Us',doctors:'Our doctor',journey:'Your first visit',journal:'Journal',faqs:'FAQs',contact:'Appointment invitation',photos:'Photos',reviews:'Google reviews preview',address:'Address & map','site-footer':'Footer information'})[id]})),
@@ -60,7 +67,7 @@ export function softDelete(state,kind,id,role) {
   } else {
     const key=`${kind}:${id}`;if(state.removed.includes(key))return;payload={key};state.removed.push(key);
   }
-  const entry={id:uid('DEL'),kind,target:id,payload,actor:role,at:new Date().toISOString()};state.trash.unshift(entry);return entry;
+  const now=new Date(),entry={id:uid('DEL'),kind,target:id,payload,actor:role,at:now.toISOString(),retainUntil:retainUntil(kind,now)};state.trash.unshift(entry);return entry;
 }
 export function restoreEntry(state,id) {
   const entry=state.trash.find(x=>x.id===id);if(!entry)return;

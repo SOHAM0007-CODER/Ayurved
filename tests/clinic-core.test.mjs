@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {seedState,restoreEntry} from '../dist/demo-core.mjs';
-import {normalizePhone,validPhone,validName,patientsMatching,validateDetails,migrateClinicState,clinicSlotAvailable,addLeave,createAppointment,queueNotification,exportRows,csvExport} from '../dist/clinic-core.mjs';
+import {normalizePhone,validPhone,validName,patientsMatching,validateDetails,migrateClinicState,clinicSlotAvailable,addLeave,createAppointment,queueNotification,exportRows,csvExport,followUpDate} from '../dist/clinic-core.mjs';
 const now=new Date('2026-12-01T04:00:00Z');
-const sample=()=>({date:'2026-12-02',time:'10:30',phone:'9876543210',name:'Alex Demo',age:'25',gender:'undisclosed',email:'demo@example.com',city:'Pune',concern:'General consultation',symptoms:'Demo concern only',duration:'Two weeks',history:'Sample history',allergies:'None recorded',mode:'clinic',channel:'sms',consent:true,visitType:'first'});
+const sample=()=>({date:'2026-12-02',time:'10:30',phone:'9876543210',name:'Alex Demo',age:'25',gender:'undisclosed',email:'demo@example.com',city:'Pune',symptoms:'Demo concern only',duration:'Two weeks',history:'Sample history',allergies:'None recorded',mode:'clinic',channel:'sms',consent:true,visitType:'first'});
 const fresh=()=>migrateClinicState(seedState(now));
 test('phone matching supports formatting and shared family phones without exposing IDs',()=>{
   assert.equal(normalizePhone('+91 98765 43210'),'9876543210');assert.equal(normalizePhone('09876543210'),'9876543210');assert.equal(validPhone('1234567890'),false);assert.equal(validPhone('9876543210'),true);assert.equal(validPhone(normalizePhone('98765432100')),false);
@@ -12,19 +12,19 @@ test('phone matching supports formatting and shared family phones without exposi
 });
 test('validation accepts Unicode names and rejects malformed contact, age and missing consent',()=>{
   assert.equal(validName('आरव देशमुख'),true);assert.equal(validName("Anne-Marie O’Neill"),true);assert.equal(validName('Alex123'),false);
-  const d=sample();assert.equal(validateDetails(d),'');for(const change of [{phone:'1234'},{age:'121'},{age:'-1'},{email:'bad-email'},{consent:false},{symptoms:'x'},{concern:'made up'},{visitType:'fake'}])assert.notEqual(validateDetails({...d,...change}),'');
-  assert.notEqual(validateDetails({...d,mode:'video',email:''}),'');assert.notEqual(validateDetails({...d,channel:'email',email:''}),'');
+  const d=sample();assert.equal(validateDetails(d),'');for(const change of [{phone:'1234'},{age:'121'},{age:'-1'},{email:'bad-email'},{consent:false},{symptoms:'x'},{visitType:'fake'},{gender:'robot'}])assert.notEqual(validateDetails({...d,...change}),'');
+  assert.notEqual(validateDetails({...d,mode:'video'}),'');assert.equal(validateDetails({...d,age:'',gender:''}),'');assert.notEqual(validateDetails({...d,channel:'email',email:''}),'');
 });
 test('leave blocks both consultation types, validates ranges and preserves existing visits',()=>{
   const state=fresh(),before=state.appointments.length;assert.equal(clinicSlotAvailable('2026-12-02','10:30',state,now),true);
   const result=addLeave(state,{start:'2026-12-01',end:'2026-12-02',reason:'Conference'},'doctor',now);
   assert.equal(result.affected.length,2);assert.equal(state.appointments.length,before);assert.equal(state.appointments[0].status,'confirmed');assert.equal(clinicSlotAvailable('2026-12-02','10:30',state,now),false);
-  assert.throws(()=>createAppointment(state,{...sample(),mode:'video'},'doctor',now),/slot/);
+  assert.throws(()=>createAppointment(state,sample(),'doctor',now),/slot/);
   for(const range of [{start:'2026-11-30',end:'2026-12-03'},{start:'2026-12-03',end:'2026-12-02'},{start:'2026-12-01',end:'2026-12-04'},{start:'2026-02-30',end:'2026-03-02'}])assert.throws(()=>addLeave(state,{...range,reason:''},'doctor',now));
   assert.throws(()=>addLeave(state,{start:'2026-12-03',end:'2026-12-03',reason:''},'patient',now));
 });
 test('staff registrations retain intake and create honest notification previews, not sends',()=>{
-  const state=fresh(),d={...sample(),mode:'video',channel:'email'},v=createAppointment(state,d,'doctor',now);assert.equal(v.createdBy,'doctor');assert.equal(v.fee,700);assert.equal(v.payment,'pending-demo-payment');assert.equal(v.history,d.history);assert.equal(v.allergies,d.allergies);
+  const state=fresh(),d={...sample(),channel:'email'},v=createAppointment(state,d,'doctor',now);assert.equal(v.createdBy,'doctor');assert.equal(v.fee,500);assert.equal(v.payment,'pay-at-clinic');assert.equal(v.history,d.history);assert.equal(v.allergies,d.allergies);
   const message=queueNotification(state,v,undefined,now);assert.equal(message.destination,d.email);assert.equal(message.status,'demo-preview');assert.ok(message.text.includes(d.date));
   assert.throws(()=>createAppointment(state,d,'patient',now),/slot/);
   const next={...d,time:'11:00'};createAppointment(state,next,'patient',now);assert.equal(state.patients.filter(p=>p.phone===d.phone).length,1);
@@ -37,4 +37,30 @@ test('exports exclude clinical content until selected and neutralise spreadsheet
 test('migration is repeatable and leave can be restored from the deletion log',()=>{
   const state=fresh();migrateClinicState(state);assert.equal(state.sections.filter(s=>s.id==='doctor-front').length,1);assert.equal(state.policy.confirmationFlag,1);
   state.trash.push({id:'DEL-TEST',kind:'leave',target:'L1',payload:{item:{id:'L1',start:'2026-12-03',end:'2026-12-03'}}});restoreEntry(state,'DEL-TEST');restoreEntry(state,'DEL-TEST');assert.equal(state.leaves.length,1);
+});
+test('search combines name and phone fragments and never matches internal IDs',()=>{
+  const rows=[{id:'SWA-1',name:'Bhavesh Mehta',phone:'9811111111'},{id:'SWA-2',name:'Bhavesh Mehta',phone:'9722222222'}];
+  assert.equal(patientsMatching(rows,'bhavesh').length,2);assert.equal(patientsMatching(rows,'bhav 98').length,1);assert.equal(patientsMatching(rows,'bhavesh 9722').length,1);assert.equal(patientsMatching(rows,'2222').length,1);assert.equal(patientsMatching(rows,'').length,2);assert.equal(patientsMatching(rows,'SWA-1').length,0);
+});
+test('staff can book follow-ups beyond this week, patients cannot; follow-ups queue a reminder',()=>{
+  const state=fresh(),date=followUpDate('2026-12-02',30);assert.equal(date,'2027-01-01');
+  assert.equal(clinicSlotAvailable(date,'10:30',state,now,'patient'),false);assert.equal(clinicSlotAvailable(date,'10:30',state,now,'doctor'),true);
+  assert.throws(()=>followUpDate('2026-12-02',10));
+  const v=createAppointment(state,{...sample(),date,visitType:'followup'},'doctor',now),m=state.notifications.find(n=>n.visitId===v.id&&n.kind==='followup-reminder');
+  assert.equal(m.dueAt,'2026-12-30');assert.equal(m.status,'scheduled-demo-preview');
+  assert.throws(()=>createAppointment(state,{...sample(),date:'2027-01-02',visitType:'followup'},'patient',now),/slot/);
+});
+test('deletion log export carries retention dates; migration orders nav and backfills them',()=>{
+  const state=fresh();state.navigation.unshift(state.navigation.pop());state.navigation.unshift(state.navigation.splice(state.navigation.findIndex(n=>n.id==='about'),1)[0]);
+  state.trash.push({id:'D1',kind:'appointment',target:'V1',payload:{date:'2026-12-02',time:'10:30'},actor:'admin',at:'2026-12-01T00:00:00.000Z'});migrateClinicState(state);
+  assert.deepEqual(state.navigation.slice(-2).map(n=>n.id),['about','contact']);assert.equal(state.trash[0].retainUntil,'2030-12-01');
+  const rows=exportRows(state,'deletion-log');assert.equal(rows[0].retain_until,'2030-12-01');assert.equal('payload' in rows[0],false);assert.ok('payload' in exportRows(state,'deletion-log',true)[0]);
+  assert.ok(state.sections.some(s=>s.id==='faq-bot'));
+});
+test('city, duration and email have strict optional regex validation',()=>{
+  const d=sample();for(const change of [{city:'Pune123'},{city:'<b>'},{duration:'<script>'},{email:'a@b..com'},{email:'a@b'}])assert.notEqual(validateDetails({...d,...change}),'');
+  for(const change of [{city:''},{duration:''},{city:'Navi Mumbai'},{city:'St. John’s'},{duration:'2 weeks, on/off'},{email:'first.last@mail.example.co.in'}])assert.equal(validateDetails({...d,...change}),'');
+});
+test('migration adds an empty award-photo list and keeps chosen photos',()=>{
+  const state=fresh();assert.deepEqual(state.doctor.awardPhotos,[]);state.doctor.awardPhotos=['therapy'];migrateClinicState(state);assert.deepEqual(state.doctor.awardPhotos,['therapy']);
 });

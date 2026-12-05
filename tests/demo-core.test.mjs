@@ -19,12 +19,12 @@ test('past, invalid, occupied and out-of-week slots cannot be booked',()=>{
   assert.equal(slotAvailable('2026-11-03','11:00',occupied,now),false);
   occupied[0].status='cancelled';assert.equal(slotAvailable('2026-11-03','11:00',occupied,now),true);
 });
-test('doctor cannot edit admin content or permanently delete; patient cannot access records',()=>{
-  assert.equal(can('doctor','content'),false);assert.equal(can('doctor','patients'),true);
-  assert.equal(can('doctor','purge'),false);assert.equal(can('admin','purge'),true);
+test('doctor has admin-equivalent rights; patient cannot access records',()=>{
+  assert.equal(can('doctor','content'),true);assert.equal(can('doctor','patients'),true);
+  assert.equal(can('doctor','purge'),true);assert.equal(can('admin','purge'),true);
   assert.equal(can('patient','patients'),false);assert.equal(can('patient','cancel'),true);
-  const state=seedState(now);assert.throws(()=>softDelete(state,'section','home','doctor'));
-  assert.equal(state.trash.length,0);
+  const state=seedState(now);assert.throws(()=>softDelete(state,'section','home','patient'));
+  assert.equal(state.trash.length,0);assert.ok(softDelete(state,'section','home','doctor').retainUntil);
 });
 test('removing and restoring a patient preserves visits and letterpad without duplication',()=>{
   const state=seedState(now);state.notes['SWA-1001']={text:'Test note',strokes:[]};
