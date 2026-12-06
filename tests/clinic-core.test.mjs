@@ -64,3 +64,16 @@ test('city, duration and email have strict optional regex validation',()=>{
 test('migration adds an empty award-photo list and keeps chosen photos',()=>{
   const state=fresh();assert.deepEqual(state.doctor.awardPhotos,[]);state.doctor.awardPhotos=['therapy'];migrateClinicState(state);assert.deepEqual(state.doctor.awardPhotos,['therapy']);
 });
+test('returning patients keep stored optional details when a later booking leaves them blank',()=>{
+  const state=fresh(),full={...sample(),age:'30',gender:'female',email:'keep@example.com',city:'Pune'};
+  createAppointment(state,full,'doctor',now);
+  const blank={...sample(),time:'11:00',age:'',gender:'',email:'',city:''};createAppointment(state,blank,'doctor',now);
+  const same=state.patients.filter(p=>p.phone===full.phone&&p.name===full.name);assert.equal(same.length,1);
+  assert.deepEqual([same[0].age,same[0].gender,same[0].email,same[0].city],[30,'female','keep@example.com','Pune']);
+  createAppointment(state,{...blank,time:'11:30',age:'31',city:'Mumbai'},'doctor',now);
+  assert.deepEqual([same[0].age,same[0].gender,same[0].email,same[0].city],[31,'female','keep@example.com','Mumbai']);
+  createAppointment(state,{...blank,time:'14:00',age:'0'},'doctor',now);assert.equal(same[0].age,0);
+  createAppointment(state,{...blank,time:'14:30'},'doctor',now);assert.equal(same[0].age,0);
+  const fresh1=createAppointment(state,{...blank,time:'15:00',name:'No Extras Demo'},'doctor',now),p=state.patients.find(x=>x.id===fresh1.patientId);
+  assert.deepEqual([p.age,p.gender],[null,'']);
+});

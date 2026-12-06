@@ -58,8 +58,14 @@ export function createAppointment(state,d,actor,now=new Date()){
   if(!clinicSlotAvailable(d.date,d.time,state,now,actor))throw new Error('This slot is no longer available. Please choose another time.');
   let patient=state.patients.find(p=>normalizePhone(p.phone)===d.phone&&p.name.toLocaleLowerCase()===d.name.toLocaleLowerCase());
   if(!patient){patient={id:uid('SWA'),name:d.name,phone:d.phone,symptoms:d.symptoms};state.patients.push(patient);}
+  // Optional fields only overwrite stored values when actually filled in, so a returning patient
+  // who skips them keeps their existing record. Age is tested as a string because 0 is valid.
+  const filled=value=>String(value??'').trim()!=='';
   const age=String(d.age??'').trim();
-  Object.assign(patient,{email:d.email,age:age===''?null:Number(age),gender:d.gender||'',city:d.city});
+  if(filled(d.email))patient.email=d.email.trim();
+  if(filled(d.city))patient.city=d.city.trim();
+  if(age!=='')patient.age=Number(age);else if(patient.age===undefined)patient.age=null;
+  if(d.gender)patient.gender=d.gender;else if(patient.gender===undefined)patient.gender='';
   const visit={id:uid('VIS'),patientId:patient.id,date:d.date,time:d.time,symptoms:d.symptoms,duration:d.duration,history:d.history,allergies:d.allergies,visitType:d.visitType,mode:'clinic',channel:d.channel,consentAt:now.toISOString(),medicines:'To be recorded by the doctor.',notes:'',status:'confirmed',fee:500,payment:'pay-at-clinic',createdBy:actor};
   state.appointments.push(visit);
   if(visit.visitType==='followup')queueFollowUpReminder(state,visit,now);
