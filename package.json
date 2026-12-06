@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "node server.mjs",
     "start": "node server.mjs",
-    "check": "node --check dist/app.js && node --check dist/demo.js && node --check dist/demo-core.mjs && node --check dist/clinic-core.mjs && node --check dist/photo-store.mjs && node --check dist/letterpad-core.mjs",
+    "check": "node --check dist/app.js && node --check dist/demo.js && node --check dist/demo-core.mjs && node --check dist/clinic-core.mjs && node --check dist/photo-store.mjs && node --check dist/photo-compression.mjs && node --check dist/photo-worker.mjs && node --check dist/letterpad-core.mjs",
     "test": "node --test tests/demo-core.test.mjs tests/search-prescriptions.test.mjs tests/clinic-core.test.mjs"
   }
 }
