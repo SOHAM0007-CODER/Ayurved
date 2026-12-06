@@ -2,6 +2,7 @@ import {indiaDate,uid,slotAvailable,addDays,retainUntil,STAFF_HORIZON_DAYS} from
 
 export const VIDEO_DISABLED_MESSAGE = 'Video consultations open soon, together with online advance payment. Please choose an in-clinic visit.';
 export const FOLLOWUP_DAYS = [7,15,30,60];
+export const FOLLOWUP_REMINDER_LEAD_DAYS = 2;
 export const CHANNELS = ['sms','whatsapp','email'];
 export const normalizePhone = value => String(value??'').replace(/\D/g,'').replace(/^(?:91|0)(?=\d{10}$)/,'');
 export const validPhone = value => /^[6-9]\d{9}$/.test(value);
@@ -76,8 +77,13 @@ export function followUpDate(from,days){
   return addDays(from,days);
 }
 export function queueFollowUpReminder(state,visit,now=new Date()){
-  const p=state.patients.find(p=>p.id===visit.patientId);if(!p)return;
-  const row={id:uid('MSG'),visitId:visit.id,patientName:p.name,channel:visit.channel||'sms',destination:visit.channel==='email'?p.email:p.phone,kind:'followup-reminder',status:'scheduled-demo-preview',at:now.toISOString(),dueAt:addDays(visit.date,-2),text:`${state.hospital}: Reminder — your follow-up appointment is on ${visit.date} at ${visit.time} IST. Please complete your medicines and arrive on time.`};
+  const p=state.patients.find(p=>p.id===visit.patientId);if(!p)return null;
+  // The reminder is due two days before the visit. If that date is today or already past (visit is
+  // today, tomorrow or in two days), it would fire at the same moment as the booking confirmation,
+  // which already carries the date and time, so no separate reminder is scheduled.
+  const dueAt=addDays(visit.date,-FOLLOWUP_REMINDER_LEAD_DAYS);
+  if(dueAt<=indiaDate(now))return null;
+  const row={id:uid('MSG'),visitId:visit.id,patientName:p.name,channel:visit.channel||'sms',destination:visit.channel==='email'?p.email:p.phone,kind:'followup-reminder',status:'scheduled-demo-preview',at:now.toISOString(),dueAt,text:`${state.hospital}: Reminder — your follow-up appointment is on ${visit.date} at ${visit.time} IST. Please complete your medicines and arrive on time.`};
   state.notifications.unshift(row);return row;
 }
 export function queueNotification(state,visit,kind='appointment-confirmation',now=new Date()){

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {seedState,restoreEntry} from '../dist/demo-core.mjs';
-import {normalizePhone,validPhone,validName,patientsMatching,validateDetails,migrateClinicState,clinicSlotAvailable,addLeave,createAppointment,queueNotification,exportRows,csvExport,followUpDate} from '../dist/clinic-core.mjs';
+import {normalizePhone,validPhone,validName,patientsMatching,validateDetails,migrateClinicState,clinicSlotAvailable,addLeave,createAppointment,queueNotification,queueFollowUpReminder,exportRows,csvExport,followUpDate} from '../dist/clinic-core.mjs';
 const now=new Date('2026-12-01T04:00:00Z');
 const sample=()=>({date:'2026-12-02',time:'10:30',phone:'9876543210',name:'Alex Demo',age:'25',gender:'undisclosed',email:'demo@example.com',city:'Pune',symptoms:'Demo concern only',duration:'Two weeks',history:'Sample history',allergies:'None recorded',mode:'clinic',channel:'sms',consent:true,visitType:'first'});
 const fresh=()=>migrateClinicState(seedState(now));
@@ -76,4 +76,12 @@ test('returning patients keep stored optional details when a later booking leave
   createAppointment(state,{...blank,time:'14:30'},'doctor',now);assert.equal(same[0].age,0);
   const fresh1=createAppointment(state,{...blank,time:'15:00',name:'No Extras Demo'},'doctor',now),p=state.patients.find(x=>x.id===fresh1.patientId);
   assert.deepEqual([p.age,p.gender],[null,'']);
+});
+test('short-notice follow-ups get no reminder that would already be due; later ones are due in the future',()=>{
+  const state=fresh(),today='2026-12-01',book=(date,time)=>createAppointment(state,{...sample(),date,time,visitType:'followup'},'doctor',now);
+  const reminders=visit=>state.notifications.filter(n=>n.visitId===visit.id&&n.kind==='followup-reminder');
+  const sameDay=book(today,'11:30'),nextDay=book('2026-12-02','11:30'),twoDays=book('2026-12-03','11:30'),threeDays=book('2026-12-04','11:30');
+  for(const v of [sameDay,nextDay,twoDays]){assert.equal(reminders(v).length,0);assert.equal(queueFollowUpReminder(state,v,now),null);}
+  const [r]=reminders(threeDays);assert.equal(reminders(threeDays).length,1);assert.equal(r.dueAt,'2026-12-02');assert.ok(r.dueAt>today);
+  assert.equal(queueFollowUpReminder(state,{id:'x',patientId:'missing',date:'2026-12-20',time:'10:00'},now),null);
 });
