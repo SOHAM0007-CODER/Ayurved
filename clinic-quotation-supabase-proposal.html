@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Infrastructure Quotation — Swasthyam Ayurved (Supabase Pro)</title>
+<style>
+* {box-sizing:border-box}
+body {margin:0;background:#f1f5f9;color:#1e293b;font:12.8px/1.42 "Segoe UI",Calibri,system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.page {max-width:820px;margin:24px auto;background:#fff;padding:34px 44px;box-shadow:0 4px 24px rgba(15,23,42,.08)}
+.print-bar {max-width:820px;margin:16px auto -8px;display:flex;justify-content:flex-end;gap:10px}
+.print-bar button {background:#2563eb;color:#fff;border:none;border-radius:6px;padding:9px 16px;font:600 13px/1 "Segoe UI",system-ui,sans-serif;cursor:pointer}
+.doc-title {font-size:26px;font-weight:700;color:#2563eb;letter-spacing:.3px;margin:0 0 5px}
+.meta {display:flex;justify-content:space-between;gap:16px;padding-bottom:10px;border-bottom:1.5px solid #cbd5e1;margin-bottom:14px;font-size:12.5px;color:#334155}
+.meta strong {color:#0f172a}
+.meta .right {text-align:right}
+h2 {font-size:16px;font-weight:700;color:#0f172a;margin:16px 0 6px;page-break-after:avoid;break-after:avoid}
+h3 {font-size:13px;font-weight:700;color:#2563eb;margin:11px 0 5px;page-break-after:avoid;break-after:avoid}
+p.lead {margin:0 0 8px;color:#334155}
+ul.cols {display:grid;grid-template-columns:1fr 1fr;gap:3px 24px;margin:0 0 8px;padding-left:18px}
+ul.cols li {margin:1.5px 0;color:#1e293b}
+table {width:100%;border-collapse:collapse;margin:5px 0 5px;font-size:12.4px}
+th {background:#2563eb;color:#fff;font-weight:600;text-align:left;padding:6px 9px}
+td {padding:5.5px 9px;border:1px solid #cbd5e1;vertical-align:top}
+th:last-child,td:last-child {text-align:right;white-space:nowrap}
+table.three th:first-child,table.three td:first-child {white-space:nowrap}
+table.three th:nth-child(2),table.three td:nth-child(2) {text-align:left;white-space:normal}
+table.three th:last-child,table.three td:last-child {text-align:right}
+.free {color:#059669;font-weight:700}
+.caption {font-size:11.4px;font-style:italic;color:#475569;margin:3px 0 9px}
+.summary td {text-align:left}
+.summary td:last-child {text-align:right;font-weight:600}
+.summary tr.highlight td {background:#ecfdf5;color:#059669;font-weight:700;font-size:13px;border-color:#a7f3d0}
+.summary tr.warn-row td {background:#fff7ed;color:#c2410c;font-weight:700;border-color:#fed7aa}
+ul.terms {margin:4px 0 0;padding-left:18px;color:#334155}
+ul.terms li {margin:3px 0}
+@media(max-width:640px){
+  .page {margin:0;padding:22px 18px}
+  .meta {flex-direction:column}
+  .meta .right {text-align:left}
+  ul.cols {grid-template-columns:1fr}
+}
+@page {size:A4;margin:10mm 13mm}
+@media print {
+  body {background:#fff;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+  .print-bar {display:none}
+  .page {margin:0;padding:0;box-shadow:none;max-width:none}
+  tr,ul.terms li {page-break-inside:avoid}
+}
+</style>
+</head>
+<body>
+<div class="print-bar">
+  <button onclick="window.print()">Print / Save PDF</button>
+</div>
+<div class="page">
+  <div class="doc-title">INFRASTRUCTURE QUOTATION</div>
+  <div class="meta">
+    <div>
+      <div>Prepared for: <strong>Swasthyam Ayurved</strong></div>
+      <div>Project: <strong>Clinic Platform Infrastructure (Supabase Pro)</strong></div>
+    </div>
+    <div class="right">
+      <div>Date: <strong>18 December 2026</strong></div>
+      <div>Valid for: <strong>15 days</strong></div>
+    </div>
+  </div>
+
+  <h2>Infrastructure Capabilities Covered</h2>
+  <p class="lead">Third-party cloud, database, and messaging infrastructure supporting the clinic website, booking portal, and doctor/admin workspace. Platform: <strong>Supabase Pro + Cloudflare Pages + MSG91 (WhatsApp, SMS, Email)</strong>.</p>
+  <ul class="cols">
+    <li>Doctor-first Hero, profile &amp; achievements marquee</li>
+    <li>Multi-channel OTP (WhatsApp, SMS &amp; Email fallback)</li>
+    <li>Patient "My Appointments" login (<code>HttpOnly</code> sessions)</li>
+    <li>Family shared-phone isolation &amp; Doctor=Admin RBAC</li>
+    <li>Name + Phone <code>ILIKE</code> search (no Patient ID search)</li>
+    <li>Real-time atomic slot locking (no double-booking)</li>
+    <li>7 / 15 / 30 / 60-day follow-ups &amp; 2-day auto reminders</li>
+    <li>Doctor leave date blocking &amp; patient reschedule alerts</li>
+    <li>Digital letterpad &amp; immutable prescription history</li>
+    <li>4–7 year Deletion Log, restore &amp; CSV/JSON exports</li>
+    <li>Dynamic CMS toggles &amp; typed <code>delete</code> confirmation</li>
+    <li>Sub-second WebP photo uploads &amp; Google Review replies</li>
+    <li>Free-text intake (optional age/gender; no symptom search)</li>
+    <li>Static Quick Help FAQ bot &amp; DPDP Act consent logging</li>
+  </ul>
+
+  <h2>Infrastructure Pricing</h2>
+
+  <h3>Annual Setup &amp; Compliance</h3>
+  <table>
+    <thead><tr><th>Item</th><th>Amount (Incl. GST / FX)</th></tr></thead>
+    <tbody>
+      <tr><td><code>.in</code> Domain Registration via Porkbun + Cloudflare Free DNS (~$7.83/yr)</td><td>₹726 / yr</td></tr>
+      <tr><td>TRAI DLT Principal Entity + Sender ID + Template Registration (₹5,000 + 18% GST)</td><td>₹5,900 / yr</td></tr>
+      <tr><td>MSG91 SMS Credit Pack (5,000 OTPs @ ₹0.25 + 18% GST)</td><td>₹1,475</td></tr>
+    </tbody>
+  </table>
+  <p class="caption">Third-party domain, telecom compliance, and SMS credit costs only. TRAI DLT renews annually with Indian telecom operators.</p>
+
+  <h3>Recurring: Supabase Pro &amp; Infrastructure</h3>
+  <table class="three">
+    <thead><tr><th>Component</th><th>Included Plan / Scope</th><th>Per Month (Incl. GST)</th></tr></thead>
+    <tbody>
+      <tr><td>Supabase Pro ($25/mo)</td><td>Always-on Micro Postgres (8 GB), 100 GB storage, 250 GB egress, 2M Edge Functions, 7-day DB backups</td><td>₹2,655 / mo</td></tr>
+      <tr><td>Cloudflare Pages</td><td>Static website hosting, global CDN, unlimited bandwidth &amp; SSL</td><td class="free">Free</td></tr>
+      <tr><td>MSG91 WhatsApp Wrapper</td><td>Managed WhatsApp platform fee (₹500 + GST/mo; 2 months free in Year 1)</td><td>₹492 / mo avg</td></tr>
+      <tr><td>MSG91 Transactional Email</td><td>Up to 5,000 emails/month (custom SMTP for OTPs, receipts &amp; alerts)</td><td class="free">Free</td></tr>
+      <tr><td>Off-Site Backup Storage</td><td>Encrypted off-site copies of clinic photos/files (Supabase backs up DB only)</td><td>₹354 / mo</td></tr>
+      <tr><td>Monitoring &amp; Reviews</td><td>Sentry Free (5k errors/mo), UptimeRobot (50 monitors; Better Stack backup), Google Business Profile API</td><td class="free">Free</td></tr>
+    </tbody>
+  </table>
+  <p class="caption">Supabase Pro is billed directly in USD ($25/mo ≈ ₹2,250 + 18% GST at ₹90/USD). MSG91 WhatsApp wrapper rises to ₹590/mo (₹7,080/yr) in Year 2.</p>
+
+  <h3>Variable: Meta WhatsApp &amp; SMS Usage Charges</h3>
+  <table>
+    <thead><tr><th>Type</th><th>Rate (Plus 18% GST)</th></tr></thead>
+    <tbody>
+      <tr><td>WhatsApp Service (patient messages clinic first; up to 1,000/month)</td><td class="free">Free</td></tr>
+      <tr><td>WhatsApp Utility (booking confirmations, 2-day reminders, leave alerts)</td><td>₹0.115 per message</td></tr>
+      <tr><td>WhatsApp Authentication (online OTP verification)</td><td>₹0.115 per message</td></tr>
+      <tr><td>WhatsApp Marketing (optional clinic broadcasts)</td><td>₹0.863 per message</td></tr>
+      <tr><td>Offline SMS OTP Fallback (deducted from prepaid MSG91 pack)</td><td>₹0.25 per SMS</td></tr>
+    </tbody>
+  </table>
+  <p class="caption">Charged on actual delivered usage (~1,450 Utility/Auth WhatsApp msgs/mo at 500 bookings/mo). Phase 2 paid video consults (Razorpay 2.36%–3.54%, 100ms/Daily.co 10,000 mins/mo free) remain disabled until enabled.</p>
+
+  <h2>Monthly &amp; Annual Cost Summary (500 Bookings / Month)</h2>
+  <table class="summary">
+    <tbody>
+      <tr><td>Setup &amp; Annual Compliance (Domain + TRAI DLT + 5,000 SMS pack)</td><td>₹8,101 (₹675/mo avg)</td></tr>
+      <tr><td>Supabase Pro platform (incl. 18% GST)</td><td>₹2,655 / month</td></tr>
+      <tr><td>MSG91 WhatsApp wrapper (10 paid months in Year 1, incl. GST)</td><td>₹492 / month avg</td></tr>
+      <tr><td>Off-site encrypted file backup storage (incl. GST)</td><td>₹354 / month</td></tr>
+      <tr><td>Meta WhatsApp usage (~1,450 msgs/month at 500 bookings/month, incl. GST)</td><td>~₹197 / month</td></tr>
+      <tr class="highlight"><td>Effective monthly running cost (Year 1 total: ₹52,470 incl. GST)</td><td>~₹4,373 / month</td></tr>
+      <tr class="warn-row"><td>Budget Comparison vs. ₹30,000 Year-1 Ceiling</td><td>+₹22,470 OVER budget</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Terms</h2>
+  <ul class="terms">
+    <li>This estimate covers third-party infrastructure, hosting, database, domain, and messaging provider costs only; all subscriptions and credits are billed directly to the clinic.</li>
+    <li>Supabase Pro ($25/mo) and MSG91 platform/credit fees are billed directly by their respective providers (USD rates converted at ₹90/USD + 18% GST).</li>
+    <li>WhatsApp and SMS usage charges depend on actual monthly patient volume and offline SMS fallback rate (estimated above at 500 bookings/month and 25% SMS fallback).</li>
+    <li>Phase 2 video consultations (Razorpay + 100ms/Daily.co) are excluded from Year-1 fixed cost and incur fees only when enabled and booked.</li>
+    <li>Quotation valid for 15 days from the date above.</li>
+  </ul>
+</div>
+</body>
+</html>
