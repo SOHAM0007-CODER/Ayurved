@@ -25,7 +25,7 @@ state.navigation=state.navigation.filter(n=>n.id!=='consultation');
 const defaultNavIds=new Set(['home','about','treatments','faqs','reviews','photos','story','doctor','journal','my-appointments','contact']);
 const prescriptionImages=new Map();
 let padDraft=null;
-let role='patient',panel='records',selectedPatient=null,selectedVisit=null,search='',draft=null,otp=null,otpExpires=0,otpAttempts=0,confirmResolve=null,toastTimer;
+let role='patient',panel='records',selectedPatient=null,selectedVisit=null,search='',draft=null,renderedStep=null,otp=null,otpExpires=0,otpAttempts=0,confirmResolve=null,toastTimer;
 const booking=q('#booking-dialog'), confirmDialog=q('#confirm-dialog'), receipt=q('#receipt-dialog');
 const removed=(kind,id)=>state.removed.includes(`${kind}:${id}`);
 function save(){try{localStorage.setItem(STORAGE_KEY,JSON.stringify(state));return true;}catch{notify('Browser storage is unavailable or full. Changes remain in this tab only.');return false;}}
@@ -132,6 +132,12 @@ function rememberBooking(){
   if(form.elements.consent)draft.consent=form.elements.consent.checked;
 }
 function renderBooking(){
+  const preserveScroll=booking.open&&renderedStep===draft.step;
+  const scrollTop=preserveScroll?booking.scrollTop:0;
+  const active=preserveScroll&&booking.contains(document.activeElement)?document.activeElement:null;
+  const focusAction=active?.dataset?.action,focusId=active?.dataset?.id,focusName=active?.name,focusValue=active?.type==='radio'?active.value:undefined;
+  let selStart=null,selEnd=null;
+  if(active?.tagName==='INPUT'||active?.tagName==='TEXTAREA')try{selStart=active.selectionStart;selEnd=active.selectionEnd;}catch{}
   let html=bookingHead();const week=currentWeek();
   if(draft.step===1){
     html+=`<form id="slot-form"><fieldset class="mode-choice"><legend>Consultation type</legend><label><input type="radio" name="mode" value="clinic" checked> In-clinic <small>₹500 · Pay at clinic</small></label><label class="mode-disabled"><input type="radio" name="mode" value="video" disabled> Video consultation <small>Coming soon · opens together with online advance payment</small></label></fieldset>${draft.staff?`<div class="calendar-top"><strong>Choose the date</strong><span>IST · up to ${STAFF_HORIZON_DAYS} days ahead</span></div><div class="followup-quick" role="group" aria-label="Quick follow-up dates">${btn('followup-in','Today','type="button" data-id="0"','small-link')}${FOLLOWUP_DAYS.map(n=>btn('followup-in',`In ${n} days`,`type="button" data-id="${n}"`,'small-link')).join('')}</div><label>Appointment date<input type="date" name="date" data-staff-date min="${indiaDate()}" max="${addDays(indiaDate(),STAFF_HORIZON_DAYS)}" value="${h(draft.date||'')}" required></label>${onLeave(draft.date,state.leaves)?'<p class="form-error" role="alert">Doctor is on leave on this date. Choose another day.</p>':''}`:`<div class="calendar-top"><strong>Choose your day</strong><span>${dateLabel(week[0].key)} — ${dateLabel(week[6].key)} · IST</span></div><div class="week-grid">${week.map(d=>`<button type="button" class="day-box ${draft.date===d.key?'selected':''}" data-action="choose-day" data-id="${d.key}" ${d.past||onLeave(d.key,state.leaves)?'disabled':''} aria-pressed="${draft.date===d.key}"><span>${d.day}</span><strong>${d.number}</strong>${onLeave(d.key,state.leaves)?'<small>Leave</small>':''}</button>`).join('')}</div>`}<div class="slot-label">Available times <small>IST · Past, booked and doctor-leave slots are unavailable.</small></div><div class="time-grid">${SLOTS.map(t=>`<button type="button" class="time-box ${draft.time===t?'selected':''}" data-action="choose-time" data-id="${t}" ${!available(draft.date,t)?'disabled':''} aria-pressed="${draft.time===t}">${timeLabel(t)}</button>`).join('')}</div><p id="slot-error" class="form-error" role="alert"></p><label for="mobile">Mobile number</label><div class="mobile-input"><span>+91</span><input id="mobile" name="phone" type="tel" inputmode="numeric" pattern="[6-9][0-9]{9}" maxlength="16" autocomplete="tel-national" placeholder="9000000000" value="${h(draft.phone)}" required data-phone></div><small id="mobile-help" class="field-help">10 digits, starting with 6–9. Country code and spaces are handled automatically.</small><label>Preferred ${draft.staff?'notification':'OTP & notification'} channel<select name="channel">${CHANNELS.map(c=>`<option value="${c}" ${draft.channel===c?'selected':''}>${c==='sms'?'SMS':c==='whatsapp'?'WhatsApp':'Email'} · Demo</option>`).join('')}</select></label><button class="button primary full-width" type="submit">Continue to patient details</button></form>`;
@@ -142,10 +148,19 @@ function renderBooking(){
   }else{
     html+=`<div class="selected-slot">${icon('calendar')} ${dateLabel(draft.date)} · ${timeLabel(draft.time)}</div><p class="otp-intro">${draft.channel==='email'?'Email':draft.channel==='whatsapp'?'WhatsApp':'SMS'} OTP for <strong>${h(draft.channel==='email'?draft.email:'+91 '+draft.phone)}</strong>.</p><div class="demo-code">Demo OTP <strong>${otp}</strong><small>Provider not connected. Code is shown here, not delivered. Valid for 5 minutes.</small></div><form id="otp-form"><label for="otp">6-digit verification code</label><input id="otp" name="otp" class="otp-input" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required data-digits placeholder="••••••"><p id="otp-error" role="alert" class="form-error"></p><button class="button primary full-width" type="submit">Verify & create demo appointment</button></form><div class="dialog-actions">${btn('booking-back','Edit details')}${btn('resend-otp','Generate new demo code')}</div>`;
   }
-  booking.innerHTML=html;booking.scrollTop=0;
+  booking.innerHTML=html;
+  renderedStep=draft.step;
+  if(preserveScroll){
+    const target=focusAction?qa('[data-action]',booking).find(el=>el.dataset.action===focusAction&&(focusId===undefined||el.dataset.id===focusId)):focusName?qa('[name]',booking).find(el=>el.name===focusName&&(focusValue===undefined||el.value===focusValue)):null;
+    if(target&&!target.disabled){
+      target.focus({preventScroll:true});
+      if(selStart!==null&&selEnd!==null)try{target.setSelectionRange(selStart,selEnd);}catch{}
+    }
+  }
+  booking.scrollTop=scrollTop;
 }
 function generateOTP(){const values=new Uint32Array(1);crypto.getRandomValues(values);otp=String(100000+(values[0]%900000));otpExpires=Date.now()+300000;otpAttempts=0;}
-function cancelBooking(){booking.close();draft=null;otp=null;otpExpires=0;}
+function cancelBooking(){booking.close();draft=null;renderedStep=null;otp=null;otpExpires=0;}
 booking.addEventListener('cancel',event=>{event.preventDefault();cancelBooking();});
 booking.addEventListener('click',event=>{if(event.target===booking){const r=booking.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)cancelBooking();}});
 function completeBooking(){
@@ -354,7 +369,7 @@ document.addEventListener('click',async event=>{
 
 // Refresh the calendar across midnight/week boundaries, including a tab left open.
 let renderedWeek=currentWeek()[0].key;
-function refreshCalendar(){const key=currentWeek()[0].key;if(draft&&draft.step===1){rememberBooking();if(key!==renderedWeek){draft.date=currentWeek().find(d=>!d.past)?.key;draft.time='';}const active=document.activeElement,focusName=active?.name,start=active?.selectionStart,end=active?.selectionEnd;renderBooking();const input=focusName?q(`[name="${focusName}"]`,booking):null;if(input?.tagName==='INPUT'){input.focus();if(start!==null&&end!==null)try{input.setSelectionRange(start,end);}catch{}}}renderedWeek=key;}
+function refreshCalendar(){const key=currentWeek()[0].key;if(draft&&draft.step===1){rememberBooking();if(key!==renderedWeek){draft.date=currentWeek().find(d=>!d.past)?.key;draft.time='';}renderBooking();}renderedWeek=key;}
 setInterval(refreshCalendar,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshCalendar();});
 setInterval(()=>{if(role!=='patient'||document.hidden||q('dialog[open]')||matchMedia('(prefers-reduced-motion: reduce)').matches)return;const visible=window.SwasthyamSlides.slides.map((s,i)=>({s,i})).filter(({s})=>!removed('photo',s.image));if(visible.length<2)return;const current=q('#hero-image').getAttribute('src');const index=visible.findIndex(({s})=>current.endsWith(`${s.image}.jpg`));window.SwasthyamSlides.showSlide(visible[(index+1)%visible.length].i);},6500);
 function logAction(action,detail){state.audit.unshift({id:uid('LOG'),at:new Date().toISOString(),actor:role,action,detail});}
