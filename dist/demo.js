@@ -52,7 +52,7 @@ confirmDialog.addEventListener('click',event=>{if(event.target.id==='confirm-del
 function renderNav(){
   const patientLinks=state.navigation.filter(n=>{if(n.id==='consultation')return false;const s=n.target;return state.visibility[`nav:${n.id}`]!==false&&!removed('section',s)&&state.visibility[s]!==false&&(!s.startsWith('card-')||state.cards.some(c=>c.id===s));});
   const nav=q('#main-nav'),mobile=matchMedia('(max-width:960px)').matches;
-  const visible=role==='patient'?patientLinks:[{label:'Dashboard',target:'records'},{label:'Patients',target:'records'},{label:'Appointments',target:'appointments'},{label:'Letterpad',target:'letterpad'},{label:'Leave',target:'leave'},{label:'Notifications',target:'notifications'},{label:'Site controls',target:'site'},...(role!=='patient'?[{label:'Content studio',target:'content'},{label:'Deletion log',target:'trash'},{label:'Exports & logs',target:'exports'},{label:'Reviews',target:'review-desk'}]:[]),{label:'View website',target:'website'}];
+  const visible=role==='patient'?patientLinks:[{label:'View website',target:'website'}];
   const custom=n=>role==='patient'&&!defaultNavIds.has(n.id);
   const link=n=>role==='patient'?`<a href="#${h(n.target)}" data-nav-target="${h(n.target)}" ${custom(n)?'data-custom-nav':''}>${h(n.label)}</a>`:`<a href="#workspace" data-workspace-target="${h(n.target)}">${h(n.label)}</a>`;
   const hasCustom=visible.some(custom);
