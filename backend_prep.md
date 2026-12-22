@@ -1,7 +1,7 @@
 # Swasthyam Ayurved — Backend, Database & Cost Preparation Notes
 
-> **Status:** Planning / Pre-Implementation (as of 15 December 2026)  
-> **Current Codebase State:** Pure static front-end prototype (`dist/` served by `server.mjs`) using `localStorage` (`swasthyam-demo-v2`) and `IndexedDB` (`swasthyam-photos`). No backend or database service is wired yet.  
+> **Status:** Planning / Pre-Implementation (as of 15 December 2026)<br>
+> **Current Codebase State:** Pure static front-end prototype (`dist/` served by `server.mjs`) using `localStorage` (`swasthyam-demo-v2`) and `IndexedDB` (`swasthyam-photos`). No backend or database service is wired yet.<br>
 > **Client Budget Ceiling:** Strictly **under ₹30,000** for Year 1 (all-inclusive).
 
 ---

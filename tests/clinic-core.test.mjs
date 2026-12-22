@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {seedState,restoreEntry} from '../dist/demo-core.mjs';
-import {normalizePhone,validPhone,validName,patientsMatching,validateDetails,migrateClinicState,clinicSlotAvailable,addLeave,createAppointment,queueNotification,queueFollowUpReminder,exportRows,csvExport,followUpDate} from '../dist/clinic-core.mjs';
+import {seedState,restoreEntry} from '../frontend/public/demo-core.mjs';
+import {normalizePhone,validPhone,validName,patientsMatching,validateDetails,migrateClinicState,clinicSlotAvailable,addLeave,createAppointment,queueNotification,queueFollowUpReminder,exportRows,csvExport,followUpDate} from '../frontend/public/clinic-core.mjs';
 const now=new Date('2026-12-01T04:00:00Z');
-const sample=()=>({date:'2026-12-02',time:'10:30',phone:'9876543210',name:'Alex Demo',age:'25',gender:'undisclosed',email:'demo@example.com',city:'Pune',symptoms:'Demo concern only',duration:'Two weeks',history:'Sample history',allergies:'None recorded',mode:'clinic',channel:'sms',consent:true,visitType:'first'});
+const sample=()=>({date:'2026-12-02',time:'10:30',phone:'9876543210',name:'Alex Demo',age:'25',gender:'undisclosed',email:'demo@example.com',city:'Pune',concern:'General consultation',symptoms:'Demo concern only',duration:'Two weeks',history:'Sample history',allergies:'None recorded',mode:'clinic',channel:'sms',consent:true,visitType:'first'});
 const fresh=()=>migrateClinicState(seedState(now));
 test('phone matching supports formatting and shared family phones without exposing IDs',()=>{
   assert.equal(normalizePhone('+91 98765 43210'),'9876543210');assert.equal(normalizePhone('09876543210'),'9876543210');assert.equal(validPhone('1234567890'),false);assert.equal(validPhone('9876543210'),true);assert.equal(validPhone(normalizePhone('98765432100')),false);
@@ -13,7 +13,7 @@ test('phone matching supports formatting and shared family phones without exposi
 test('validation accepts Unicode names and rejects malformed contact, age and missing consent',()=>{
   assert.equal(validName('आरव देशमुख'),true);assert.equal(validName("Anne-Marie O’Neill"),true);assert.equal(validName('Alex123'),false);
   const d=sample();assert.equal(validateDetails(d),'');for(const change of [{phone:'1234'},{age:'121'},{age:'-1'},{email:'bad-email'},{consent:false},{symptoms:'x'},{visitType:'fake'},{gender:'robot'}])assert.notEqual(validateDetails({...d,...change}),'');
-  assert.notEqual(validateDetails({...d,mode:'video'}),'');assert.equal(validateDetails({...d,age:'',gender:''}),'');assert.notEqual(validateDetails({...d,channel:'email',email:''}),'');
+  assert.equal(validateDetails({...d,mode:'video'}),'');assert.equal(validateDetails({...d,age:'',gender:''}),'');assert.notEqual(validateDetails({...d,channel:'email',email:''}),'');
 });
 test('leave blocks both consultation types, validates ranges and preserves existing visits',()=>{
   const state=fresh(),before=state.appointments.length;assert.equal(clinicSlotAvailable('2026-12-02','10:30',state,now),true);

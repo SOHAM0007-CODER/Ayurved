@@ -1,0 +1,59 @@
+.account-bar{background:#e7ebdf;border-bottom:1px solid #ced6c2;display:flex;justify-content:flex-end;align-items:center;gap:14px;padding:9px 4.4%;color:var(--green);font-size:13px;position:sticky;top:0;z-index:60;min-height:47px}
+.account-bar button{font-size:13px;padding:7px 13px;border-radius:4px;border:1px solid #b9c8ae}
+.account-bar button.primary{color:white;background:var(--green)}
+.account-email{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:260px}
+.auth-dialog{max-width:480px;width:100%;padding:36px}
+.auth-dialog h2{font-size:36px;margin:12px 0 16px}
+.auth-dialog p{font-size:15px;line-height:1.7}
+.auth-dialog label{font-size:14px;margin-top:18px}
+.auth-dialog input{font-size:16px}
+.auth-options{display:flex;flex-wrap:wrap;gap:14px;margin-top:20px}
+.auth-options button{color:var(--green);text-decoration:underline;font-size:14px}
+.schedule-list{display:grid;gap:12px;margin-top:24px}
+.schedule-row{display:flex;align-items:center;gap:18px;padding:17px 20px;border:1px solid var(--line);background:var(--paper);border-radius:6px;flex-wrap:wrap}
+.schedule-row>div:first-child{flex:1;min-width:170px}
+.schedule-row strong{display:block;font-size:16px}
+.schedule-row small{font-size:13px;color:var(--muted);display:block;margin-top:5px}
+.schedule-row .button{padding:9px 13px;font-size:12px}
+.schedule-form{padding:20px;border:1px solid var(--line);border-radius:6px;background:var(--paper);margin-bottom:20px}
+.schedule-form .form-grid{grid-template-columns:1.5fr 1fr 1fr}
+.schedule-filters{display:flex;align-items:center;justify-content:space-between;gap:15px;flex-wrap:wrap;margin:20px 0}
+.schedule-filters label{font-size:14px}
+.schedule-filters input{width:180px}
+.schedule-state{font-size:13px;color:var(--muted);padding-block:10px}
+.status.booked{background:#fbebd3;color:#8b4d23}
+.status.available{background:#dce8d5;color:var(--green)}
+.status.past,.status.leave{background:#eee;color:#68716a}
+.week-controls{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:12px 0}
+.week-controls button{padding:8px 12px;border:1px solid var(--line);border-radius:4px;font-size:13px}
+.availability-note{font-size:13px;color:var(--muted);padding:10px 0}.availability-note:empty{display:none}
+.patient-account{padding-block:40px 70px}
+@media(max-width:650px){.account-bar{gap:8px;min-height:47px}.account-email{max-width:120px}.account-bar button{font-size:11px;padding:6px 9px}.schedule-form .form-grid{grid-template-columns:1fr}.schedule-row{gap:10px}.schedule-row>div:first-child{min-width:100%}.auth-dialog{padding:25px}}
+
+#live-times .time-box{min-height:44px;line-height:1.4;font-size:13px}
+#live-times .time-box small{display:block;font-size:10px;opacity:.9}
+#live-times .time-box.included:disabled{background:#e1e9d8;border-color:#98ab89;color:#36563c;opacity:1}
+#live-times>.empty-state{grid-column:1/-1}
+.duration-choice{padding:16px;margin:0 0 8px;border:1px solid #cbd7c2;border-radius:6px;background:#f1f4ed}
+.duration-choice legend{padding:0 8px;font-size:14px;font-weight:600;color:var(--green)}
+.duration-slider-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:5px}
+.duration-slider-heading label{margin:0;font-size:13px;color:var(--muted)}
+.duration-slider-heading output{padding:6px 11px;background:var(--green);color:white;border-radius:4px;font-size:13px;font-weight:600}
+.flow-dialog input#duration-slider{appearance:none;-webkit-appearance:none;width:100%;height:36px;min-height:36px;padding:0;margin:4px 0;border:0;background:transparent;cursor:pointer;accent-color:var(--green)}
+#duration-slider::-webkit-slider-runnable-track{height:8px;border-radius:5px;background:linear-gradient(to right,var(--green) 0 var(--duration-progress),#baccb0 var(--duration-progress) var(--duration-available),#dfe2d9 var(--duration-available) 100%)}
+#duration-slider::-moz-range-track{height:8px;border-radius:5px;background:linear-gradient(to right,var(--green) 0 var(--duration-progress),#baccb0 var(--duration-progress) var(--duration-available),#dfe2d9 var(--duration-available) 100%)}
+#duration-slider::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;width:24px;height:24px;margin-top:-8px;border:3px solid #fff;border-radius:50%;background:var(--green);box-shadow:0 0 0 1px var(--green),0 2px 5px #244c3a30}
+#duration-slider::-moz-range-thumb{width:18px;height:18px;border:3px solid #fff;border-radius:50%;background:var(--green);box-shadow:0 0 0 1px var(--green),0 2px 5px #244c3a30}
+#duration-slider:focus-visible{outline:2px solid var(--green);outline-offset:3px;border-radius:6px}
+#duration-slider:disabled{cursor:default;opacity:.65}
+.duration-ticks{display:grid;grid-template-columns:.5fr 1fr 1fr 1fr .5fr;font-size:12px;color:var(--green)}
+.duration-ticks>span{text-align:center;line-height:1.4}
+.duration-ticks>span:first-child{text-align:left}
+.duration-ticks>span:last-child{text-align:right}
+.duration-ticks .unavailable{color:#90988a;text-decoration:line-through}
+@media(max-width:480px){.duration-ticks{font-size:10px;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px}}
+.duration-limit{font-size:12px;color:var(--muted);margin-top:6px}
+.duration-limit:empty{display:none}
+.duration-summary{font-size:13px;margin-top:12px;color:var(--green);font-weight:500}
+.schedule-duration{display:flex;flex-direction:column;justify-content:center;gap:8px;font-size:14px}
+.schedule-duration small{font-size:13px;color:var(--muted)}

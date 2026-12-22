@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {matchSymptoms,hasUrgentTerms} from '../dist/symptoms.mjs';
-import {freshLetterpad,snapshotPrescription,paintStroke} from '../dist/letterpad-core.mjs';
-import {seedState,softDelete,restoreEntry} from '../dist/demo-core.mjs';
+import {matchSymptoms,hasUrgentTerms} from '../frontend/public/symptoms.mjs';
+import {freshLetterpad,snapshotPrescription,paintStroke} from '../frontend/public/letterpad-core.mjs';
+import {seedState,softDelete,restoreEntry} from '../frontend/public/demo-core.mjs';
 test('symptom matches return distinct sourced options, with no diagnosis probabilities',()=>{
   const options=matchSymptoms('sneezing and runny nose');
   assert.ok(options.some(x=>x.id==='common-cold'));
