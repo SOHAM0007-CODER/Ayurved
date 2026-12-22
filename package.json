@@ -2,11 +2,16 @@
   "name": "swasthyam-ayurveda",
   "version": "1.0.0",
   "private": true,
-  "description": "An Ayurvedic clinic website concept in forest green and terracotta.",
+  "description": "Swasthyam patient website and authenticated clinic dashboard.",
   "scripts": {
-    "dev": "node server.mjs",
-    "start": "node server.mjs",
-    "check": "node --check dist/app.js && node --check dist/demo.js && node --check dist/demo-core.mjs && node --check dist/clinic-core.mjs && node --check dist/photo-store.mjs && node --check dist/letterpad-core.mjs",
-    "test": "node --test tests/demo-core.test.mjs tests/search-prescriptions.test.mjs tests/clinic-core.test.mjs"
+    "dev": "node --env-file-if-exists=.env.local backend/server.mjs",
+    "start": "node --env-file-if-exists=.env.local backend/server.mjs",
+    "check": "node --check frontend/public/app.js && node --check frontend/public/demo.js && node --check frontend/public/clinic-core.mjs && node --check backend/auth.mjs && node --check backend/db.mjs && node --check backend/clinic.mjs && node --check backend/handler.mjs",
+    "test": "node --test tests/demo-core.test.mjs tests/search-prescriptions.test.mjs tests/clinic-core.test.mjs",
+    "test:integration": "node --env-file-if-exists=.env.test --test tests/backend.integration.test.mjs"
+  },
+  "engines":{"node":"24.x"},
+  "dependencies": {
+    "pg": "^8.23.1"
   }
 }

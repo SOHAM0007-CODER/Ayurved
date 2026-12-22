@@ -6,3 +6,7 @@ node_modules/
 __pycache__/
 
 /aranya-ayurveda/
+.env
+.env.*
+!.env.example
+.vercel/

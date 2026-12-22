@@ -1,0 +1,33 @@
+.account-bar{background:#e7ebdf;border-bottom:1px solid #ced6c2;display:flex;justify-content:flex-end;align-items:center;gap:14px;padding:9px 4.4%;color:var(--green);font-size:13px;position:sticky;top:0;z-index:60;min-height:47px}
+.account-bar button{font-size:13px;padding:7px 13px;border-radius:4px;border:1px solid #b9c8ae}
+.account-bar button.primary{color:white;background:var(--green)}
+.account-email{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:260px}
+.auth-dialog{max-width:480px;width:100%;padding:36px}
+.auth-dialog h2{font-size:36px;margin:12px 0 16px}
+.auth-dialog p{font-size:15px;line-height:1.7}
+.auth-dialog label{font-size:14px;margin-top:18px}
+.auth-dialog input{font-size:16px}
+.auth-options{display:flex;flex-wrap:wrap;gap:14px;margin-top:20px}
+.auth-options button{color:var(--green);text-decoration:underline;font-size:14px}
+.schedule-list{display:grid;gap:12px;margin-top:24px}
+.schedule-row{display:flex;align-items:center;gap:18px;padding:17px 20px;border:1px solid var(--line);background:var(--paper);border-radius:6px;flex-wrap:wrap}
+.schedule-row>div:first-child{flex:1;min-width:170px}
+.schedule-row strong{display:block;font-size:16px}
+.schedule-row small{font-size:13px;color:var(--muted);display:block;margin-top:5px}
+.schedule-row .button{padding:9px 13px;font-size:12px}
+.schedule-form{padding:20px;border:1px solid var(--line);border-radius:6px;background:var(--paper);margin-bottom:20px}
+.schedule-form .form-grid{grid-template-columns:1.5fr 1fr 1fr}
+.schedule-filters{display:flex;align-items:center;justify-content:space-between;gap:15px;flex-wrap:wrap;margin:20px 0}
+.schedule-filters label{font-size:14px}
+.schedule-filters input{width:180px}
+.schedule-state{font-size:13px;color:var(--muted);padding-block:10px}
+.status.booked{background:#fbebd3;color:#8b4d23}
+.status.available{background:#dce8d5;color:var(--green)}
+.status.past,.status.leave{background:#eee;color:#68716a}
+.week-controls{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:12px 0}
+.week-controls button{padding:8px 12px;border:1px solid var(--line);border-radius:4px;font-size:13px}
+.availability-note{font-size:13px;color:var(--muted);padding:10px 0}
+.patient-account{padding-block:40px 70px}
+@media(max-width:650px){.account-bar{gap:8px;min-height:47px}.account-email{max-width:120px}.account-bar button{font-size:11px;padding:6px 9px}.schedule-form .form-grid{grid-template-columns:1fr}.schedule-row{gap:10px}.schedule-row>div:first-child{min-width:100%}.auth-dialog{padding:25px}}
+
+#live-times .time-box{min-height:55px;line-height:1.4}#live-times .time-box small{display:block;font-size:10px;opacity:.8}#live-times>.empty-state{grid-column:1/-1}

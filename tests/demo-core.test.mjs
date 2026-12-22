@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {currentWeek,indiaDate,slotAvailable,seedState,softDelete,restoreEntry,can,escapeHTML} from '../dist/demo-core.mjs';
+import {currentWeek,indiaDate,slotAvailable,seedState,softDelete,restoreEntry,can,escapeHTML} from '../frontend/public/demo-core.mjs';
 const now=new Date('2026-11-03T05:00:00Z');
 test('calendar uses Monday–Sunday in India and crosses month/year boundaries',()=>{
   assert.deepEqual(currentWeek(now).map(d=>d.key),['2026-11-02','2026-11-03','2026-11-04','2026-11-05','2026-11-06','2026-11-07','2026-11-08']);

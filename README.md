@@ -1,10 +1,18 @@
 # Swasthyam Ayurvedic Hospital
 
-A responsive Ayurvedic hospital website and Patient, Doctor, and Admin demo in forest green, terracotta, and warm ivory. Independent stock photos are placeholders.
+A doctor-first Ayurvedic hospital website with public appointment availability, authenticated patient accounts, and Doctor/Admin workspaces.
 
-## Run and deploy
+## Repository layout
 
-Node.js 20+; no dependencies or build step.
+- `frontend/public/` — HTML, styles, assets and browser JavaScript.
+- `backend/` — Node HTTP server, authentication, API request handler, PostgreSQL access and clinic business rules.
+- `api/index.mjs` — Vercel serverless entry point. API routes use the same backend locally and online.
+- `tests/` — existing unit checks and a PostgreSQL integration test.
+- `vercel.json` — Vercel routing and frontend output.
+
+## Local development
+
+Use Node.js 24 and PostgreSQL. Install dependencies with `npm ci`. Copy `.env.example` to `.env.local` and set the connection string and staff allowlists. The server creates the private `swasthyam` schema and initial tables when the API first runs. Use a dedicated database and restricted database role. The local development database starts with no patient records and no times until staff publish availability.
 
 ```sh
 npm start
@@ -12,45 +20,30 @@ npm run check
 npm test
 ```
 
-Open http://127.0.0.1:4173. Vercel: Root Directory `./`, Framework Other, empty Build Command, Output Directory `dist`. Static hosts must serve `.mjs` as JavaScript.
+Open http://127.0.0.1:4173/. On this computer, `.env.local` already points to the dedicated local PostgreSQL database. Dummy staff account credentials are in the ignored `.env.staff` file. The separately configured `.env.test` points to `swasthyam_test` for `npm run test:integration`. The integration test clears only that explicitly named test database and verifies authorization, concurrent booking, rescheduling, cancellation, and leave.
 
-## Three role previews
+## Authentication and staff access
 
-Use the visible Preview as switch. Navigation follows the selected role. All original website links remain in Patient navigation, with no duplicate booking link. Only Admin-added links may enter More when they overflow; default desktop links stay visible, and mobile uses a hamburger.
+Patients create accounts using email and a password of at least 12 characters. Staff addresses are assigned exclusively through the server's `DOCTOR_EMAILS` and `ADMIN_EMAILS` environment variables. To activate an account on a fresh installation, choose Sign in > Staff activation and enter the reserved email, a new password and its role's private activation token. Generate separate tokens of at least 24 random characters. After activation, staff sign in normally. Removing an address from its server allowlist revokes privileged access. Changing the configured role does not automatically promote an existing account.
 
-- Patient: symptom search has been removed. Automatic photo slides, a doctor-first main hero with portrait, introduction and pausable achievements marquee, followed by the wellness slideshow, Ayurveda education, existing treatments/editorial sections, gallery, sample Google-style review cards, sample Pune address/map. No invented qualifications or achievements; Admin can add approved details later.
-- Booking: current-week Monday–Sunday slots in India time. In-clinic (sample ₹500, pay at clinic) or video consultation (sample ₹700, simulated checkout). Mobile input normalises spaces/country code and validates a 10-digit Indian number. Unicode patient names, age 0–120, gender including opt-out, first visit/follow-up, email, city, concern dropdown, symptoms, duration, medical history/current medicines, allergies, and consent. Email is required for email OTP or video. SMS/WhatsApp/email selectors are demonstrations, not connected providers. Demo OTP is displayed and expires after five minutes; five failed attempts require a new code. Printable designer receipt shows payment and delivery states accurately. No real charge or video room exists.
-- Doctor: search patient **name or phone number**, including partial numbers and formatted +91 numbers. Multiple family members may share a phone. Patient IDs are hidden from the UI; internal keys remain to preserve visits and prescriptions. Multiple visit tickets show the richer intake. Doctor can register an appointment without patient OTP after reviewing details/consent; a notification preview is queued. Appointment cancellations also queue previews. Doctor leave blocks new slots, previews existing affected visits and queues leave notices without silently cancelling visits. Removing leave requires a keyword and enters the Admin deletion log.
-- Letterpad: type, draw, erase ink, or use Ruler on the same sheet. Explicitly save to a selected patient; their Prescriptions button opens all saved versions with Print. Unsaved drafts reset when reopened. Saved sheets snapshot phone and doctor details. Old patient-linked notes migrate to saved sheets. Drawing updates incrementally.
-- Site photos: Doctor/Admin can upload JPEG/PNG/WebP up to 20 MB, resize to a maximum 1600 px edge and compress to WebP. Image preparation is asynchronous, shows progress and stores blobs in IndexedDB rather than large localStorage strings. Gallery images load lazily; doctor portraits can be selected. Uploads stay in this browser.
-- Admin: all Doctor tools plus every section/navigation/card visibility control (including the new introduction and education), content cards/navigation/review samples, editable doctor profile/achievements, hospital/address details and the deletion log. **Exports & logs** offers CSV/JSON datasets, purpose, required per-export opt-in, and a separate clinical-fields opt-in. Default exports exclude clinical fields. CSV cells neutralise spreadsheet formula prefixes. The activity trail records export scope/count/consent/purpose and other operations. **Review replies** saves drafts against sample reviews; Publish to Google is disabled until integration is connected.
+Password hashes use scrypt with individual salts. Sessions are random tokens stored hashed in PostgreSQL and sent through HttpOnly, SameSite cookies (Secure on HTTPS production). The backend checks authentication, staff roles, record ownership, request origin, typed cancellation confirmation and rate limits. Patient records are scoped by authenticated account ID, independent of claimed phone or email. Staff-created appointments are visible to staff and require a verified account-linking workflow before appearing in a patient's personal account. Public responses contain available slot times and public website content only.
 
-Every cancellation, removal, letterpad clear, and permanent-delete requires typing the exact word `delete`. Closing an unfinished booking with the cross, Escape, or backdrop dismisses it directly. Actual appointment cancellation and deletions still require typed confirmation. Normal navigation and closing read-only previews do not remove data.
+## Availability
 
-## Demo boundaries
+Doctor/Admin > Availability lets staff navigate weeks, add one slot, add standard half-hour hours for a week, edit dates/start/end, remove free slots and reschedule booked slots with explicit confirmation. Existing bookings must be cancelled or rescheduled before removal. Overlapping slots are rejected. Leave blocks new bookings without silently cancelling existing appointments. The patient calendar refreshes available slots every three seconds while open. The database rechecks availability inside a transaction that locks the shared clinic scheduling row, so simultaneous attempts cannot double-book the same slot. Cancelled future slots reopen if available and outside leave. Patient accounts show their appointment confirmations and cancellation controls.
 
-No passwords, backend, real RBAC, database, SMS, payments, or Google Reviews API are connected. Role restrictions are a front-end preview and cannot protect real medical records. Use fictional information only. OTP is displayed, not sent. Fees are illustrative; receipts are not payment confirmations or valid prescriptions.
+The initial backend stores clinic records in a transactionally updated PostgreSQL JSONB document and keeps accounts/sessions separately. This is appropriate for the first single-clinic test; larger scale would benefit from normalized scheduling and clinical tables, pagination, dedicated media storage, and more granular access and audit infrastructure.
 
-Bookings, records, notes/pen strokes, site edits, message previews and logs persist in this browser's localStorage (`swasthyam-demo-v2`). Uploaded photo blobs use IndexedDB (`swasthyam-photos`). They do not sync across devices or update GitHub/deployed source. Fresh browsers start with sample patients. Clear site data to reset the demo. Storage failures show a notice that changes are limited to the tab. Logs are a demo activity trail, not a tamper-resistant server audit.
+## Vercel + Supabase PostgreSQL
 
-Review cards are marked as samples, not real Google testimonials. Doctor identity/credentials/portrait and sample address need approved details. The sample map points to Koregaon Park, Pune.
+The repository root remains `./`; `vercel.json` sets `frontend/public` as output, installs dependencies, and routes `/api/*` to the backend. Configure the following **server-side** environment variables on the Vercel project for the applicable environment:
 
-## Source
+- `DATABASE_URL`: Supabase PostgreSQL transaction pooler URL (port 6543), with a dedicated restricted role where possible. No browser-accessible prefix. Remote connections enforce TLS certificate verification; set `DATABASE_CA_CERT` to the Supabase CA PEM if needed.
+- `DOCTOR_EMAILS`, `ADMIN_EMAILS`: comma-separated approved addresses, initially `doctor@swasthyam.example` and `admin@swasthyam.example` for sample testing.
+- `DOCTOR_ACTIVATION_TOKEN`, `ADMIN_ACTIVATION_TOKEN`: independent cryptographically random private tokens. Share only with the intended staff account holder through a private channel.
 
-- `dist/index.html`, `styles.css`, `app.js`: public site and original editorial interactions.
-- `dist/demo.js`, `demo-core.mjs`, `dashboard.css`: role workspaces, booking, persistence, content controls, print layouts and calendar/deletion logic.
-- `dist/clinic-core.mjs`, `photo-store.mjs`, `clinic.css`: intake validation, phone lookup, availability/leave, appointment/notification previews, exports, image compression/storage and clinic UI.
-- `tests/demo-core.test.mjs`: India-week rollover, slot availability, permissions, removal/restoration and escaping.
-- `download-assets.py`: original asset sources. Stock photos/fonts are served locally; sample map loads Google Maps.
+Use a separate Supabase test project/database for previews, then deploy production after testing. Never commit database credentials, tokens, or staff passwords. `.env.local`, `.env.test`, `.env.staff`, and Vercel local metadata are ignored. The production API fails closed when `DATABASE_URL` is missing. Local credentials must not be reused for online deployment. See [Supabase's Postgres connection guide](https://supabase.com/docs/guides/database/connecting-to-postgres) and [Vercel configuration](https://vercel.com/docs/project-configuration/vercel-json).
 
-The ignored `aranya-ayurveda/` directory is the separate Sites publishing checkout. GitHub repository root is the source used for Vercel.
+## Current testing boundaries
 
-The unused legacy symptom matcher is no longer imported or exposed by the website. Patient lookup, booking and demo actions run locally without network/model requests. The compact Doctor view retains a distinct staff background and Welcome, Doctor heading. Literal zero latency is not promised.
-
-## Connections still needed for production
-
-The user confirmed that no provider accounts or doctor details are available yet. Do not add secret keys to this static client or represent demo actions as sent/paid/published. Production needs authenticated server-side roles, a shared database and durable uploads, clinic-approved cancellation/refund rules and fees, provider credentials/templates/consent handling for OTP and appointment notices, verified payment webhooks, secure video sessions, and approved doctor identity/credentials/photo.
-
-Google replies require the clinic's verified Business Profile, API access and server-side OAuth. The current composer only saves a local draft; see [Google's review API workflow](https://developers.google.com/my-business/content/review-data).
-
-Reference for structure: [Amrut Ayurved](https://www.amrutayurved.com/), without copying its photos or treatment outcome claims. Original educational copy links to [AYUSH fundamental principles](https://ayush.delhi.gov.in/ayush/fundamental-principles) and the [NCCIH evidence overview](https://www.nccih.nih.gov/health/ayurvedic-medicine-in-depth).
+Website photos, doctor details, sample location, consultation fees and reviews remain placeholders. The booking system reserves real database slots for testing. Delivery of notifications, email verification/password recovery, paid video consultation, live payment processing, and Google reply publication still require provider setup. Use fictional patient information for testing until those connections, privacy requirements, backups and access controls have been reviewed for real clinical use. No old browser-local data is silently imported into the database.

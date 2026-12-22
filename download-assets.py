@@ -2,7 +2,7 @@ from pathlib import Path
 from urllib.request import Request, urlopen
 import re
 
-assets = Path(__file__).parent / 'dist' / 'assets'
+assets = Path(__file__).parent / 'frontend' / 'public' / 'assets'
 photos = {
     'hero-spa': ('photo-1540555700478-4be289fbecef', 1600),
     'therapy': ('photo-1519823551278-64ac92734fb1', 900),

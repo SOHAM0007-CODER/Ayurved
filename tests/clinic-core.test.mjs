@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {seedState,restoreEntry} from '../dist/demo-core.mjs';
-import {normalizePhone,validPhone,validName,patientsMatching,validateDetails,migrateClinicState,clinicSlotAvailable,addLeave,createAppointment,queueNotification,exportRows,csvExport} from '../dist/clinic-core.mjs';
+import {seedState,restoreEntry} from '../frontend/public/demo-core.mjs';
+import {normalizePhone,validPhone,validName,patientsMatching,validateDetails,migrateClinicState,clinicSlotAvailable,addLeave,createAppointment,queueNotification,exportRows,csvExport} from '../frontend/public/clinic-core.mjs';
 const now=new Date('2026-12-01T04:00:00Z');
 const sample=()=>({date:'2026-12-02',time:'10:30',phone:'9876543210',name:'Alex Demo',age:'25',gender:'undisclosed',email:'demo@example.com',city:'Pune',concern:'General consultation',symptoms:'Demo concern only',duration:'Two weeks',history:'Sample history',allergies:'None recorded',mode:'clinic',channel:'sms',consent:true,visitType:'first'});
 const fresh=()=>migrateClinicState(seedState(now));

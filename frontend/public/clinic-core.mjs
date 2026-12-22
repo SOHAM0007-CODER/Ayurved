@@ -49,7 +49,7 @@ export function createAppointment(state,d,actor,now=new Date()){
 }
 export function queueNotification(state,visit,kind='appointment-confirmation',now=new Date()){
   const p=state.patients.find(p=>p.id===visit.patientId);if(!p)return;
-  const row={id:uid('MSG'),visitId:visit.id,patientName:p.name,channel:visit.channel||'sms',destination:visit.channel==='email'?p.email:p.phone,kind,status:'demo-preview',at:now.toISOString(),text:`${state.hospital}: ${kind==='appointment-cancelled'?'Your appointment is cancelled.':kind==='doctor-leave'?'Doctor is unavailable; please contact the clinic to reschedule.':'Your appointment is registered.'} ${visit.date} at ${visit.time} IST. ${visit.mode==='video'?'Video consultation.':''}`};
+  const row={id:uid('MSG'),visitId:visit.id,patientName:p.name,channel:visit.channel||'sms',destination:visit.channel==='email'?p.email:p.phone,kind,status:'demo-preview',at:now.toISOString(),text:`${state.hospital}: ${kind==='appointment-cancelled'?'Your appointment is cancelled.':kind==='appointment-rescheduled'?'Your appointment has been rescheduled.':kind==='doctor-leave'?'Doctor is unavailable; please contact the clinic to reschedule.':'Your appointment is registered.'} ${visit.date} at ${visit.time} IST. ${visit.mode==='video'?'Video consultation.':''}`};
   state.notifications.unshift(row);return row;
 }
 export function csvExport(rows){
