@@ -48,7 +48,7 @@ test('PostgreSQL authentication, role enforcement, shared availability and concu
     const id=slot.body.result;
     assert.equal((await act('slot-add',{date,time:'10:15',end:'10:45'},doctor.cookie)).status,409);
     const publicSlots=await call('slots');assert.deepEqual(publicSlots.body.slots.map(s=>s.id),[id]);
-    const details={slotId:id,name:'Test Patient',phone:'9876543210',age:'30',gender:'undisclosed',email:'first@example.com',city:'Pune',concern:'General consultation',symptoms:'Test-only concern',mode:'clinic',channel:'sms',visitType:'first',consent:true};
+    const details={slotId:id,date,time:'10:00',durationMinutes:30,name:'Test Patient',phone:'9876543210',age:'30',gender:'undisclosed',email:'first@example.com',city:'Pune',concern:'General consultation',symptoms:'Test-only concern',mode:'clinic',channel:'sms',visitType:'first',consent:true};
     const bookings=await Promise.all([act('book',details,a.cookie),act('book',details,b.cookie)]);
     assert.deepEqual(bookings.map(r=>r.status).sort(),[200,409]);
     const winner=bookings[0].status===200?a:b,loser=winner===a?b:a;
@@ -66,9 +66,48 @@ test('PostgreSQL authentication, role enforcement, shared availability and concu
     assert.equal(rescheduled.status,200);
     assert.equal((await call('state',undefined,winner.cookie)).body.state.appointments[0].time,'11:00');
     assert.equal((await act('cancel',{id:visitId,confirmation:'delete'},winner.cookie)).status,200);
-    assert.equal((await call('slots')).body.slots[0].time,'11:00');
+    const reopened=(await call('slots')).body.slots;
+    assert.deepEqual(reopened.map(s=>s.time).sort(),['10:00','11:00']);
     assert.equal((await act('slot-remove',{id,confirmation:'delete'},doctor.cookie)).status,200);
+    assert.equal((await act('slot-remove',{id:reopened.find(s=>s.time==='11:00').id,confirmation:'delete'},doctor.cookie)).status,200);
     assert.equal((await call('slots')).body.slots.length,0);
+    // All consecutive half-hour blocks must be reserved atomically, even when
+    // a competing patient chooses a different start time within the range.
+    const times=['10:30','11:00','11:30','12:00'];
+    const ends=['11:00','11:30','12:00','12:30'];
+    const blockIds=[];
+    for(let i=0;i<times.length;i++){
+      const added=await act('slot-add',{date,time:times[i],end:ends[i]},doctor.cookie);
+      assert.equal(added.status,200);blockIds.push(added.body.result);
+    }
+    assert.equal((await act('slot-add',{date,time:'14:00',end:'15:00'},doctor.cookie)).status,400);
+    assert.equal((await act('book',{...details,slotId:blockIds[0],time:times[0],durationMinutes:120},a.cookie)).status,400);
+    assert.equal((await act('book',{...details,slotId:blockIds[3],time:times[3],durationMinutes:60},a.cookie)).status,409);
+    assert.equal((await act('book',{...details,slotId:blockIds[0],time:'09:00',durationMinutes:30},a.cookie)).status,409);
+    const overlapRace=await Promise.all([
+      act('book',{...details,slotId:blockIds[0],time:times[0],durationMinutes:60},a.cookie),
+      act('book',{...details,slotId:blockIds[1],time:times[1],durationMinutes:30},b.cookie)
+    ]);
+    assert.deepEqual(overlapRace.map(r=>r.status).sort(),[200,409]);
+    const raceWinner=overlapRace[0].status===200?a:b;
+    const raceVisit=overlapRace.find(r=>r.status===200).body.result;
+    assert.equal((await act('cancel',{id:raceVisit,confirmation:'delete'},raceWinner.cookie)).status,200);
+    const long=await act('book',{...details,slotId:blockIds[0],time:times[0],durationMinutes:90},a.cookie);
+    assert.equal(long.status,200);
+    assert.deepEqual((await call('slots')).body.slots.map(s=>s.time),['12:00']);
+    const staffState=(await call('state',undefined,doctor.cookie)).body.state;
+    assert.deepEqual(staffState.slots.filter(s=>s.status==='booked').map(s=>s.time).sort(),['10:30','11:00','11:30']);
+    const longerVisit=staffState.appointments.find(v=>v.id===long.body.result);
+    assert.equal(longerVisit.durationMinutes,90);assert.equal(longerVisit.end,'12:00');
+    assert.equal((await act('slot-remove',{id:blockIds[1],confirmation:'delete'},doctor.cookie)).status,409);
+    const moved=await act('slot-edit',{id:blockIds[0],date,time:'14:00',confirmation:'delete'},doctor.cookie);
+    assert.equal(moved.status,200);
+    const movedVisit=moved.body.state.appointments.find(v=>v.id===long.body.result);
+    assert.equal(movedVisit.end,'15:30');assert.equal(movedVisit.durationMinutes,90);
+    assert.deepEqual((await call('slots')).body.slots.map(s=>s.time).sort(),times);
+    assert.equal((await act('cancel',{id:long.body.result,confirmation:'delete'},a.cookie)).status,200);
+    const free=(await call('slots')).body.slots;
+    assert.deepEqual(free.map(s=>s.time).sort(),[...times,'14:00','14:30','15:00'].sort());
     const another=await act('slot-add',{date,time:'13:00',end:'13:30'},doctor.cookie);
     assert.equal(another.status,200);
     assert.equal((await act('leave-add',{start:date,end:date,reason:'Test leave',confirmation:'delete'},doctor.cookie)).status,200);

@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { indiaDate, uid, softDelete, restoreEntry, SLOTS } from '../frontend/public/demo-core.mjs';
 import { validateDetails, normalizePhone, onLeave, addLeave, queueNotification, exportRows } from '../frontend/public/clinic-core.mjs';
 import { snapshotPrescription } from '../frontend/public/letterpad-core.mjs';
+import { APPOINTMENT_DURATIONS, SLOT_MINUTES, clockMinutes, timeAfter, isHalfHour, consecutiveSlots, visitEnd, overlapsVisit } from '../frontend/public/slot-duration.mjs';
 
 export const fail = (message,status=400) => { throw Object.assign(new Error(message),{status}); };
 const check = (ok,message,status) => { if(!ok)fail(message,status); };
@@ -18,21 +19,19 @@ const field = (data,key,max=2000,required=false) => text(data[key]??'',max,requi
 const validDate = value => typeof value==='string' && /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value)) && new Date(value).toISOString().slice(0,10)===value;
 const validTime = value => typeof value==='string' && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value);
 const dateTime = (date,time) => new Date(date+'T'+time+':00+05:30');
-const duration = time => Number(time.slice(0,2))*60+Number(time.slice(3));
-const addMinutes = (time,minutes) => {const total=duration(time)+minutes;return String(Math.floor(total/60)).padStart(2,'0')+':'+String(total%60).padStart(2,'0');};
-const bookingFor = (state,slotId) => state.appointments.find(visit=>visit.slotId===slotId && visit.status==='confirmed');
+const bookingFor = (state,slot,exceptVisitId) => state.appointments.find(visit=>visit.id!==exceptVisitId && overlapsVisit(slot,visit));
 const findSlot = (state,id) => { const slot=state.slots.find(s=>s.id===id);check(slot,'Slot not found.',404);return slot; };
-const available = (state,slot,now) => !onLeave(slot.date,state.leaves) && dateTime(slot.date,slot.time)>now && !bookingFor(state,slot.id);
+const available = (state,slot,now,exceptVisitId) => !onLeave(slot.date,state.leaves) && dateTime(slot.date,slot.time)>now && !bookingFor(state,slot,exceptVisitId);
 const audit = (state,user,action,detail) => state.audit.unshift({id:uid('LOG'),at:new Date().toISOString(),actor:user.role,account:user.id,action,detail});
-const safeVisit = v => ({id:v.id,patientId:v.patientId,date:v.date,time:v.time,end:v.end,mode:v.mode,status:v.status,fee:v.fee,payment:v.payment,channel:v.channel,concern:v.concern,slotId:v.slotId});
+const safeVisit = v => ({id:v.id,patientId:v.patientId,date:v.date,time:v.time,end:visitEnd(v),durationMinutes:clockMinutes(visitEnd(v))-clockMinutes(v.time),mode:v.mode,status:v.status,fee:v.fee,payment:v.payment,channel:v.channel,concern:v.concern,slotId:v.slotId});
 export function publicAvailability(state,now=new Date()){
-  return state.slots.filter(s=>available(state,s,now)).map(({id,date,time,end})=>({id,date,time,end,status:'available'}));
+  return state.slots.filter(s=>isHalfHour(s)&&available(state,s,now)).map(({id,date,time,end})=>({id,date,time,end,status:'available'}));
 }
 export function projectClinic(state,user,now=new Date()) {
   const publicKeys=['version','hospital','removed','cards','navigation','visibility','address','sections','photos','reviews','doctor','policy'];
   const result=Object.fromEntries(publicKeys.map(k=>[k,state[k]]));
   result.reviews=state.reviews.map(({id,name,text})=>({id,name,text}));
-  result.slots=state.slots.filter(s=>staff(user)||available(state,s,now)).map(s=>({...s,status:bookingFor(state,s.id)?'booked':onLeave(s.date,state.leaves)?'leave':dateTime(s.date,s.time)<=now?'past':'available'}));
+  result.slots=staff(user)?state.slots.map(s=>({...s,status:bookingFor(state,s)?'booked':onLeave(s.date,state.leaves)?'leave':dateTime(s.date,s.time)<=now?'past':isHalfHour(s)?'available':'needs-edit'})):publicAvailability(state,now);
   Object.assign(result,{patients:[],appointments:[],prescriptions:[],notifications:[],audit:[],trash:[],leaves:[],notes:{}});
   if(staff(user)){
     for(const k of ['patients','appointments','prescriptions','notifications','leaves'])result[k]=state[k];
@@ -45,16 +44,24 @@ export function projectClinic(state,user,now=new Date()) {
   return result;
 }
 function slotInput(state,data,now,except) {
-  const {date,time,end}=data;
-  check(validDate(date)&&validTime(time)&&validTime(end)&&duration(end)>duration(time),'Choose a valid date and start/end time.');
+  const {date,time}=data;
+  const end=timeAfter(time,SLOT_MINUTES);
+  check(validDate(date)&&validTime(time)&&end,'Choose a valid date and start time.');
+  check(data.end===undefined||data.end===end,'Each availability slot must be 30 minutes.');
   check(dateTime(date,time)>now,'Choose a future time.');
   check(dateTime(date,time).getTime()-now.getTime()<=366*86400000,'Choose a date within the next year.');
   check(!state.slots.some(s=>s.id!==except&&s.date===date&&time<s.end&&end>s.time),'These times overlap another slot.',409);
   return {date,time,end};
 }
 function createBooking(state,user,data,now) {
-  const slot=findSlot(state,data.slotId);
-  check(available(state,slot,now),'This slot is no longer available. Choose another time.',409);
+  const slot=state.slots.find(s=>s.id===data.slotId);
+  check(slot,'The selected slot is no longer available. Choose another time.',409);
+  check(slot.date===data.date&&slot.time===data.time,'The selected time has changed. Choose another slot.',409);
+  const minutes=data.durationMinutes??SLOT_MINUTES;
+  check(APPOINTMENT_DURATIONS.includes(minutes),'Choose a duration of 30, 60 or 90 minutes.');
+  const freeSlots=state.slots.filter(s=>available(state,s,now));
+  const reserved=consecutiveSlots(freeSlots,slot.id,minutes);
+  check(reserved.length>0,'That duration is no longer available. Choose another time or a shorter duration.',409);
   const fields={};
   for(const [key,max] of Object.entries({name:80,phone:16,age:3,gender:20,email:160,city:80,concern:80,symptoms:1500,duration:120,history:2000,allergies:1000,visitType:20,mode:10,channel:10}))fields[key]=field(data,key,max);
   fields.phone=normalizePhone(fields.phone);
@@ -65,9 +72,32 @@ function createBooking(state,user,data,now) {
   let patient=state.patients.find(p=>p.accountId===owner&&p.phone===fields.phone&&p.name.toLowerCase()===fields.name.toLowerCase());
   if(!patient){patient={id:uid('SWA'),accountId:owner,name:fields.name,phone:fields.phone};state.patients.push(patient);}
   Object.assign(patient,{age:Number(fields.age),gender:fields.gender,email:fields.email,city:fields.city,symptoms:fields.symptoms});
-  const visit={id:uid('VIS'),patientId:patient.id,accountId:owner,slotId:slot.id,date:slot.date,time:slot.time,end:slot.end,mode:fields.mode,channel:fields.channel,concern:fields.concern,symptoms:fields.symptoms,duration:fields.duration,history:fields.history,allergies:fields.allergies,visitType:fields.visitType,status:'confirmed',fee:fields.mode==='video'?700:500,payment:fields.mode==='video'?'pending-demo-payment':'pay-at-clinic',medicines:'',notes:'',createdBy:user.role,consentAt:now.toISOString()};
+  const visit={id:uid('VIS'),patientId:patient.id,accountId:owner,slotId:slot.id,slotIds:reserved.map(s=>s.id),date:slot.date,time:slot.time,end:reserved.at(-1).end,durationMinutes:minutes,mode:fields.mode,channel:fields.channel,concern:fields.concern,symptoms:fields.symptoms,duration:fields.duration,history:fields.history,allergies:fields.allergies,visitType:fields.visitType,status:'confirmed',fee:fields.mode==='video'?700:500,payment:fields.mode==='video'?'pending-demo-payment':'pay-at-clinic',medicines:'',notes:'',createdBy:user.role,consentAt:now.toISOString()};
   state.appointments.push(visit);queueNotification(state,visit);audit(state,user,'appointment-created',visit.id);
   return visit.id;
+}
+function rescheduleBooking(state,visit,data,now) {
+  confirm(data);
+  const {date,time}=data;
+  const minutes=clockMinutes(visitEnd(visit))-clockMinutes(visit.time);
+  check(APPOINTMENT_DURATIONS.includes(minutes),'This older appointment has a custom duration. Cancel and rebook it using a supported duration.');
+  check(validDate(date)&&validTime(time)&&timeAfter(time,minutes),'Choose a valid date and start time.');
+  check(dateTime(date,time)>now&&dateTime(date,time).getTime()-now.getTime()<=366*86400000,'Choose a future time within the next year.');
+  check(!onLeave(date,state.leaves),'Choose a day when the doctor is available.');
+  const reserved=[];
+  for(let offset=0;offset<minutes;offset+=SLOT_MINUTES){
+    const start=timeAfter(time,offset),end=timeAfter(start,SLOT_MINUTES);
+    let slot=state.slots.find(s=>s.date===date&&s.time===start&&s.end===end);
+    if(slot)check(available(state,slot,now,visit.id),'The new time overlaps another appointment.',409);
+    else{
+      check(!state.slots.some(s=>s.date===date&&start<s.end&&end>s.time),'The new time overlaps a different slot. Choose a free half-hour boundary.',409);
+      slot={id:randomUUID(),date,time:start,end};
+      check(!bookingFor(state,slot,visit.id),'The new time overlaps another appointment.',409);
+      state.slots.push(slot);
+    }
+    reserved.push(slot);
+  }
+  Object.assign(visit,{slotId:reserved[0].id,slotIds:reserved.map(s=>s.id),date,time,end:reserved.at(-1).end,durationMinutes:minutes});
 }
 function removeItem(state,user,data) {
   confirm(data);
@@ -86,8 +116,10 @@ function restore(state,user,id,now) {
   const visits=entry.kind==='appointment'?[entry.payload]:entry.kind==='patient'?entry.payload.appointments:[];
   for(const visit of visits){
     if(visit.status!=='confirmed')continue;
-    const slot=findSlot(state,visit.slotId);
-    check(available(state,slot,now)&&slot.date===visit.date&&slot.time===visit.time&&slot.end===visit.end,'An archived appointment conflicts with current availability.',409);
+    const minutes=clockMinutes(visitEnd(visit))-clockMinutes(visit.time);
+    const candidates=state.slots.filter(s=>available(state,s,now));
+    const slot=candidates.find(s=>s.id===visit.slotId&&s.date===visit.date&&s.time===visit.time);
+    check(slot&&consecutiveSlots(candidates,slot.id,minutes).length>0,'An archived appointment conflicts with current availability.',409);
   }
   restoreEntry(state,id);
   audit(state,user,'item-restored',entry.kind);
@@ -110,17 +142,18 @@ export function applyAction(state,user,action,data,now=new Date()) {
       state.slots.push(slot);audit(state,user,'slot-added',slot.id);return slot.id;
     }
     case 'slot-edit': {
-      const slot=findSlot(state,data.id),visit=bookingFor(state,slot.id);
-      const changes=slotInput(state,data,now,slot.id);
-      if(visit){confirm(data);check(!onLeave(changes.date,state.leaves),'Choose a day when the doctor is available.');}
-      Object.assign(slot,changes);
-      if(visit){Object.assign(visit,changes);queueNotification(state,visit,'appointment-rescheduled');audit(state,user,'appointment-rescheduled',visit.id);}
-      else audit(state,user,'slot-edited',slot.id);
+      const slot=findSlot(state,data.id),visit=bookingFor(state,slot);
+      if(visit){
+        rescheduleBooking(state,visit,data,now);
+        queueNotification(state,visit,'appointment-rescheduled');audit(state,user,'appointment-rescheduled',visit.id);
+      }else{
+        Object.assign(slot,slotInput(state,data,now,slot.id));audit(state,user,'slot-edited',slot.id);
+      }
       return slot.id;
     }
     case 'slot-remove': {
       confirm(data);const slot=findSlot(state,data.id);
-      check(!bookingFor(state,slot.id),'Reschedule or cancel the booked appointment before deleting its slot.',409);
+      check(!bookingFor(state,slot),'Reschedule or cancel the booked appointment before deleting its slot.',409);
       state.slots=state.slots.filter(s=>s.id!==slot.id);audit(state,user,'slot-removed',slot.id);return;
     }
     case 'slot-week': {
@@ -129,7 +162,7 @@ export function applyAction(state,user,action,data,now=new Date()) {
       for(let i=0;i<7;i++){
         const date=new Date(start.getTime()+i*86400000).toISOString().slice(0,10);
         for(const time of SLOTS){
-          const end=addMinutes(time,30);
+          const end=timeAfter(time,SLOT_MINUTES);
           if(dateTime(date,time)<=now||dateTime(date,time).getTime()-now.getTime()>366*86400000||state.slots.some(s=>s.date===date&&time<s.end&&end>s.time))continue;
           state.slots.push({id:randomUUID(),date,time,end});count++;
         }

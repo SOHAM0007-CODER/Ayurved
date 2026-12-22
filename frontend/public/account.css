@@ -30,4 +30,16 @@
 .patient-account{padding-block:40px 70px}
 @media(max-width:650px){.account-bar{gap:8px;min-height:47px}.account-email{max-width:120px}.account-bar button{font-size:11px;padding:6px 9px}.schedule-form .form-grid{grid-template-columns:1fr}.schedule-row{gap:10px}.schedule-row>div:first-child{min-width:100%}.auth-dialog{padding:25px}}
 
-#live-times .time-box{min-height:55px;line-height:1.4}#live-times .time-box small{display:block;font-size:10px;opacity:.8}#live-times>.empty-state{grid-column:1/-1}
+#live-times .time-box{min-height:44px;line-height:1.4;font-size:13px}
+#live-times .time-box small{display:block;font-size:10px;opacity:.9}
+#live-times .time-box.included:disabled{background:#e1e9d8;border-color:#98ab89;color:#36563c;opacity:1}
+#live-times>.empty-state{grid-column:1/-1}
+.duration-choice{padding:16px;margin:0 0 8px;border:1px solid #cbd7c2;border-radius:6px;background:#f1f4ed}
+.duration-choice legend{padding:0 8px;font-size:14px;font-weight:600;color:var(--green)}
+.duration-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.duration-box{padding:10px 4px;border:1px solid #cbd7c2;background:var(--paper);border-radius:4px;font-size:13px;min-height:45px;line-height:1.4}
+.duration-box.selected{background:var(--green);color:white;border-color:var(--green)}
+.duration-box small{display:block;font-size:10px}
+.duration-summary{font-size:13px;margin-top:12px;color:var(--green);font-weight:500}
+.schedule-duration{display:flex;flex-direction:column;justify-content:center;gap:8px;font-size:14px}
+.schedule-duration small{font-size:13px;color:var(--muted)}

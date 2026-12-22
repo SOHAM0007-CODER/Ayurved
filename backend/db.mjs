@@ -1,6 +1,8 @@
 import pg from 'pg';
+import { randomUUID } from 'node:crypto';
 import { seedState } from '../frontend/public/demo-core.mjs';
 import { migrateClinicState } from '../frontend/public/clinic-core.mjs';
+import { SLOT_MINUTES, clockMinutes, timeAfter } from '../frontend/public/slot-duration.mjs';
 
 let pool;
 let initialized;
@@ -56,6 +58,20 @@ export async function initialize() {
       const initial = migrateClinicState(seedState());
       Object.assign(initial, { patients: [], appointments: [], prescriptions: [], notifications: [], audit: [], slots: [], trash: [], notes: {} });
       await client.query('INSERT INTO swasthyam.clinic(id,data) VALUES (1,$1) ON CONFLICT DO NOTHING', [JSON.stringify(initial)]);
+      // Preserve existing coverage and appointment times when splitting old, longer availability blocks.
+      const {rows:[row]}=await client.query('SELECT data FROM swasthyam.clinic WHERE id=1 FOR UPDATE');
+      if(row.data.slots.some(s=>clockMinutes(s.end)-clockMinutes(s.time)>SLOT_MINUTES)){
+        row.data.slots=row.data.slots.flatMap(slot=>{
+          const length=clockMinutes(slot.end)-clockMinutes(slot.time);
+          if(length<=SLOT_MINUTES||!Number.isFinite(length))return [slot];
+          const parts=[];
+          for(let offset=0;offset<length;offset+=SLOT_MINUTES){
+            parts.push({...slot,id:offset===0?slot.id:randomUUID(),time:timeAfter(slot.time,offset),end:timeAfter(slot.time,Math.min(offset+SLOT_MINUTES,length))});
+          }
+          return parts;
+        });
+        await client.query('UPDATE swasthyam.clinic SET data=$1,revision=revision+1 WHERE id=1',[JSON.stringify(row.data)]);
+      }
       await client.query('COMMIT');
     } catch (error) {
       await client.query('ROLLBACK');
@@ -72,7 +88,7 @@ export async function readClinic() {
 export async function readAvailability() {
   const {rows:[row]}=await database().query(`
     SELECT data->'slots' AS slots, data->'leaves' AS leaves,
-      COALESCE((SELECT jsonb_agg(jsonb_build_object('slotId',visit->'slotId','status',visit->'status'))
+      COALESCE((SELECT jsonb_agg(jsonb_build_object('id',visit->'id','date',visit->'date','time',visit->'time','end',visit->'end','status',visit->'status'))
         FROM jsonb_array_elements(data->'appointments') visit WHERE visit->>'status'='confirmed'),'[]'::jsonb) AS appointments
     FROM swasthyam.clinic WHERE id=1
   `);
