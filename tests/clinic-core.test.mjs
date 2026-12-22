@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {seedState,restoreEntry} from '../frontend/public/demo-core.mjs';
+import {seedState,restoreEntry,softDelete} from '../frontend/public/demo-core.mjs';
 import {normalizePhone,validPhone,validName,patientsMatching,validateDetails,migrateClinicState,clinicSlotAvailable,addLeave,createAppointment,queueNotification,queueFollowUpReminder,exportRows,csvExport,followUpDate} from '../frontend/public/clinic-core.mjs';
 const now=new Date('2026-12-01T04:00:00Z');
 const sample=()=>({date:'2026-12-02',time:'10:30',phone:'9876543210',name:'Alex Demo',age:'25',gender:'undisclosed',email:'demo@example.com',city:'Pune',concern:'General consultation',symptoms:'Demo concern only',duration:'Two weeks',history:'Sample history',allergies:'None recorded',mode:'clinic',channel:'sms',consent:true,visitType:'first'});
@@ -84,4 +84,20 @@ test('short-notice follow-ups get no reminder that would already be due; later o
   for(const v of [sameDay,nextDay,twoDays]){assert.equal(reminders(v).length,0);assert.equal(queueFollowUpReminder(state,v,now),null);}
   const [r]=reminders(threeDays);assert.equal(reminders(threeDays).length,1);assert.equal(r.dueAt,'2026-12-02');assert.ok(r.dueAt>today);
   assert.equal(queueFollowUpReminder(state,{id:'x',patientId:'missing',date:'2026-12-20',time:'10:00'},now),null);
+});
+
+test('one-time appointments link migration respects later administrator deletions',()=>{
+  const state=seedState(now);
+  state.navigation=state.navigation.filter(n=>n.id!=='my-appointments');
+  migrateClinicState(state);
+  assert.ok(state.navigation.some(n=>n.id==='my-appointments'));
+  const entry=softDelete(state,'nav','my-appointments','admin');
+  migrateClinicState(state);
+  assert.equal(state.navigation.some(n=>n.id==='my-appointments'),false);
+  restoreEntry(state,entry.id);
+  assert.ok(state.navigation.some(n=>n.id==='my-appointments'));
+  softDelete(state,'nav','my-appointments','admin');
+  state.trash=[];
+  migrateClinicState(state);
+  assert.equal(state.navigation.some(n=>n.id==='my-appointments'),false);
 });

@@ -532,6 +532,7 @@ document.addEventListener('click',async event=>{
 });
 
 const authDialog=q('#auth-dialog');
+authDialog.addEventListener('cancel',()=>{authResume=false;authAppointments=false;});
 function renderAccount(){
   const bar=q('#account-bar');
   if(!user){bar.innerHTML='<button class="primary" data-action="sign-in">Sign in</button><button data-action="register">Create account</button>';return;}
@@ -543,7 +544,15 @@ function openAuth(mode='login'){
   if(!authDialog.open)modal(authDialog);
 }
 function clearPrivateView(){padDraft=null;prescriptionImages.clear();selectedPatient=null;selectedVisit=null;q('#workspace').innerHTML='';q('#detail-content').innerHTML='';receipt.innerHTML='';q('#print-root').innerHTML='';for(const dialog of qa('dialog[open]'))dialog.close();draft=null;}
-function openPatientAppointments(){if(user?.role==='patient')renderPatientAccount();else if(!user){authAppointments=true;openAuth();}else notify('Sign in with a patient account to view your appointments.');}
+async function openPatientAppointments(){
+  if(!user){authAppointments=true;openAuth();return;}
+  if(user.role!=='patient'){notify('Sign in with a patient account to view your appointments.');return;}
+  try{
+    await reloadState();
+    if(user?.role==='patient')renderPatientAccount();
+    else if(!user){authAppointments=true;openAuth();}
+  }catch(error){notify(error.message);}
+}
 function renderPatientAccount(){
   if(!user||user.role!=='patient')return;
   patientAccount=true;if(q('#faq-bot'))q('#faq-bot').hidden=true;q('#public-page').hidden=true;q('#site-footer').hidden=true;q('#workspace').hidden=false;
@@ -600,7 +609,7 @@ document.addEventListener('click',async event=>{
   if(action==='sign-out')await signOut();
   if(action==='staff-dashboard'&&user)setRole(user.role);
   if(action==='view-public')setRole('patient');
-  if(action==='my-appointments'){await reloadState().catch(error=>notify(error.message));renderPatientAccount();}
+  if(action==='my-appointments')await openPatientAppointments();
   if(action==='book-next'||action==='book-prev'){
     rememberBooking();bookingWeek+=action==='book-next'?1:-1;draft.date=weekFor(indiaDate(),bookingWeek).find(d=>!d.past)?.key||indiaDate();clearSlotSelection();renderBooking();refreshSlots();
   }
