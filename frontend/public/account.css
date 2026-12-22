@@ -26,7 +26,7 @@
 .status.past,.status.leave{background:#eee;color:#68716a}
 .week-controls{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:12px 0}
 .week-controls button{padding:8px 12px;border:1px solid var(--line);border-radius:4px;font-size:13px}
-.availability-note{font-size:13px;color:var(--muted);padding:10px 0}
+.availability-note{font-size:13px;color:var(--muted);padding:10px 0}.availability-note:empty{display:none}
 .patient-account{padding-block:40px 70px}
 @media(max-width:650px){.account-bar{gap:8px;min-height:47px}.account-email{max-width:120px}.account-bar button{font-size:11px;padding:6px 9px}.schedule-form .form-grid{grid-template-columns:1fr}.schedule-row{gap:10px}.schedule-row>div:first-child{min-width:100%}.auth-dialog{padding:25px}}
 
