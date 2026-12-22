@@ -188,7 +188,18 @@ async function completeBooking(){
 }
 
 document.addEventListener('input',event=>{
-  const el=event.target;if(el.matches('[data-phone]')){el.value=normalizePhone(el.value);el.setCustomValidity(el.value&&!validPhone(el.value)?'Use 10 digits starting with 6–9.':'');el.setAttribute('aria-invalid',String(el.value.length===10&&!validPhone(el.value)));}
+  const el=event.target;
+  if(el.id==='duration-slider'&&draft?.slotId){
+    const maximum=maxAvailableDuration();
+    const requested=Number(el.value);
+    if(maximum){
+      draft.durationMinutes=Math.min(requested,maximum);
+      q('#slot-error').textContent=requested>maximum?'There are not enough consecutive slots for that duration.':'';
+      updateBookingChoices();
+    }
+    return;
+  }
+  if(el.matches('[data-phone]')){el.value=normalizePhone(el.value);el.setCustomValidity(el.value&&!validPhone(el.value)?'Use 10 digits starting with 6–9.':'');el.setAttribute('aria-invalid',String(el.value.length===10&&!validPhone(el.value)));}
   if(el.matches('[data-digits]'))el.value=el.value.replace(/\D/g,'');
   if(el.matches('[data-name]')){const valid=/^[\p{L}\p{M} .’'\-]*$/u.test(el.value);el.setCustomValidity(valid?'':'Use letters, spaces, apostrophes or hyphens.');}
 });
@@ -326,13 +337,6 @@ document.addEventListener('click',async event=>{
     draft.time=slot.time;draft.slotId=slot.id;draft.durationMinutes=SLOT_MINUTES;q('#slot-error').textContent='';
     updateBookingChoices();return;
   }
-  if(action==='choose-duration'){
-    const minutes=Number(id);
-    if(consecutiveSlots(publicSlots,draft.slotId,minutes).length){
-      draft.durationMinutes=minutes;q('#slot-error').textContent='';updateBookingChoices();
-    }
-    return;
-  }
   if(action==='booking-back'){rememberBooking();draft.step--;renderBooking();return;}
   if(action==='confirm-booking'&&draft){await completeBooking();return;}
 
@@ -379,10 +383,14 @@ function updateBookingChoices(){
     const selected=day.dataset.id===draft.date;
     day.classList.toggle('selected',selected);day.setAttribute('aria-pressed',String(selected));
   }
-  for(const [selector,html] of [['#live-times',slotButtons()],['#duration-options',durationOptions()]]){
-    const element=q(selector,booking);
-    if(element.dataset.rendered!==html){element.innerHTML=html;element.dataset.rendered=html;}
-  }
+  const times=q('#live-times',booking);
+  const html=slotButtons();
+  if(times.dataset.rendered!==html){times.innerHTML=html;times.dataset.rendered=html;}
+  // Keep the native slider mounted while dragging or refreshing availability.
+  const options=q('#duration-options',booking);
+  if(!draft.slotId){options.replaceChildren();return;}
+  if(!q('#duration-slider',options))options.innerHTML=durationOptions();
+  updateDurationSlider();
 }
 async function refreshSlots(){
   const requestId=++slotsRequest;
@@ -394,7 +402,7 @@ async function refreshSlots(){
       if(draft.slotId&&!publicSlots.some(s=>s.id===draft.slotId&&s.date===draft.date&&s.time===draft.time)){
         clearSlotSelection();q('#slot-error').textContent='The selected start time is no longer available.';
       }else if(draft.slotId&&draft.durationMinutes&&!selectedSlots().length){
-        draft.durationMinutes=null;q('#slot-error').textContent='That duration is no longer available. Choose a duration again.';
+        clearSlotSelection();q('#slot-error').textContent='That duration is no longer available. Choose a start time and duration again.';
       }
       updateBookingChoices();q('#availability-note').textContent='Availability updated just now.';
     }
@@ -411,12 +419,30 @@ function slotButtons(){
 }
 function durationOptions(){
   if(!draft.slotId)return '';
-  const reserved=selectedSlots();
-  const summary=reserved.length?`${bookingTime()} IST`: 'Choose an available duration.';
-  return `<fieldset class="duration-choice"><legend>Appointment duration</legend><div class="duration-grid">${APPOINTMENT_DURATIONS.map(minutes=>{
-    const enabled=consecutiveSlots(publicSlots,draft.slotId,minutes).length>0;
-    return `<button type="button" class="duration-box ${draft.durationMinutes===minutes?'selected':''}" data-action="choose-duration" data-id="${minutes}" aria-pressed="${draft.durationMinutes===minutes}" ${enabled?'':'disabled'}>${durationLabel(minutes)}${enabled?'':'<small>Unavailable</small>'}</button>`;
-  }).join('')}</div><p class="duration-summary" aria-live="polite">${summary}</p></fieldset>`;
+  const maximum=maxAvailableDuration();
+  return `<fieldset class="duration-choice"><legend>Appointment duration</legend>
+    <div class="duration-slider-heading"><label for="duration-slider">Choose duration</label><output id="duration-value" for="duration-slider">${durationLabel(draft.durationMinutes)}</output></div>
+    <input type="range" id="duration-slider" min="30" max="90" step="30" value="${draft.durationMinutes}" aria-valuetext="${durationLabel(draft.durationMinutes)}" aria-describedby="duration-limit" ${maximum<=30?'disabled':''} style="--duration-progress:${(draft.durationMinutes-30)/60*100}%;--duration-available:${Math.max(0,(maximum-30)/60*100)}%">
+    <div class="duration-ticks" aria-hidden="true">${APPOINTMENT_DURATIONS.map(minutes=>`<span data-minutes="${minutes}" class="${minutes>maximum?'unavailable':''}">${durationLabel(minutes)}</span>`).join('')}</div>
+    <p class="duration-summary" aria-live="polite">${selectedSlots().length?bookingTime()+' IST':'Choose an available duration.'}</p>
+    <p id="duration-limit" class="duration-limit">${maximum<90&&maximum?'Maximum available: '+durationLabel(maximum):''}</p></fieldset>`;
+}
+function maxAvailableDuration(){
+  return APPOINTMENT_DURATIONS.reduce((max,minutes)=>consecutiveSlots(publicSlots,draft.slotId,minutes).length?minutes:max,0);
+}
+function updateDurationSlider(){
+  const slider=q('#duration-slider');
+  const maximum=maxAvailableDuration();
+  const minutes=draft.durationMinutes;
+  slider.value=minutes;
+  slider.disabled=maximum<=30;
+  slider.setAttribute('aria-valuetext',durationLabel(minutes));
+  slider.style.setProperty('--duration-progress',`${(minutes-30)/60*100}%`);
+  slider.style.setProperty('--duration-available',`${Math.max(0,(maximum-30)/60*100)}%`);
+  q('#duration-value').textContent=durationLabel(minutes);
+  q('.duration-summary').textContent=selectedSlots().length?bookingTime()+' IST':'Choose an available duration.';
+  q('#duration-limit').textContent=maximum<90&&maximum?'Maximum available: '+durationLabel(maximum):'';
+  for(const tick of qa('.duration-ticks span'))tick.classList.toggle('unavailable',Number(tick.dataset.minutes)>maximum);
 }
 setInterval(()=>{if(booking.open&&draft?.step===1&&!document.hidden)refreshSlots();},3000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&booking.open)refreshSlots();});
