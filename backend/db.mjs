@@ -88,7 +88,7 @@ export async function readClinic() {
 export async function readAvailability() {
   const {rows:[row]}=await database().query(`
     SELECT data->'slots' AS slots, data->'leaves' AS leaves,
-      COALESCE((SELECT jsonb_agg(jsonb_build_object('id',visit->'id','date',visit->'date','time',visit->'time','end',visit->'end','status',visit->'status'))
+      COALESCE((SELECT jsonb_agg(jsonb_build_object('id',visit->'id','date',visit->'date','time',visit->'time','end',visit->'end','reservedUntil',visit->'reservedUntil','status',visit->'status'))
         FROM jsonb_array_elements(data->'appointments') visit WHERE visit->>'status'='confirmed'),'[]'::jsonb) AS appointments
     FROM swasthyam.clinic WHERE id=1
   `);

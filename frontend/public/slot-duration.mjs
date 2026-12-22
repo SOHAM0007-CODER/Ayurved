@@ -1,5 +1,5 @@
 export const SLOT_MINUTES = 30;
-export const APPOINTMENT_DURATIONS = [30, 60, 90];
+export const APPOINTMENT_DURATIONS = [30, 45, 60, 75, 90];
 
 export function clockMinutes(time) {
   if (typeof time !== 'string' || !/^(?:(?:[01]\d|2[0-3]):[0-5]\d|24:00)$/.test(time)) return NaN;
@@ -38,5 +38,5 @@ export function visitEnd(visit) {
 
 export function overlapsVisit(slot, visit) {
   return visit.status === 'confirmed' && slot.date === visit.date &&
-    slot.time < visitEnd(visit) && slot.end > visit.time;
+    slot.time < (visit.reservedUntil || visitEnd(visit)) && slot.end > visit.time;
 }

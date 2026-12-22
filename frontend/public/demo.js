@@ -148,7 +148,8 @@ function selectedSlots(){
   const selected=publicSlots.find(s=>s.id===draft.slotId&&s.date===draft.date&&s.time===draft.time);
   return selected?consecutiveSlots(publicSlots,selected.id,draft.durationMinutes):[];
 }
-const durationLabel=minutes=>minutes===30?'30 minutes':minutes===60?'1 hour':'1 hour 30 minutes';
+const durationLabel=minutes=>minutes<60?`${minutes} minutes`:minutes===60?'1 hour':`1 hour ${minutes-60} minutes`;
+const durationTick=minutes=>minutes<60?`${minutes} min`:minutes===60?'1 hr':`1 hr ${minutes-60} min`;
 const bookingTime=()=>`${timeLabel(draft.time)} – ${timeLabel(timeAfter(draft.time,draft.durationMinutes))} · ${durationLabel(draft.durationMinutes)}`;
 const visitTime=visit=>`${timeLabel(visit.time)} – ${timeLabel(visitEnd(visit))}`;
 function clearSlotSelection(){
@@ -422,8 +423,8 @@ function durationOptions(){
   const maximum=maxAvailableDuration();
   return `<fieldset class="duration-choice"><legend>Appointment duration</legend>
     <div class="duration-slider-heading"><label for="duration-slider">Choose duration</label><output id="duration-value" for="duration-slider">${durationLabel(draft.durationMinutes)}</output></div>
-    <input type="range" id="duration-slider" min="30" max="90" step="30" value="${draft.durationMinutes}" aria-valuetext="${durationLabel(draft.durationMinutes)}" aria-describedby="duration-limit" ${maximum<=30?'disabled':''} style="--duration-progress:${(draft.durationMinutes-30)/60*100}%;--duration-available:${Math.max(0,(maximum-30)/60*100)}%">
-    <div class="duration-ticks" aria-hidden="true">${APPOINTMENT_DURATIONS.map(minutes=>`<span data-minutes="${minutes}" class="${minutes>maximum?'unavailable':''}">${durationLabel(minutes)}</span>`).join('')}</div>
+    <input type="range" id="duration-slider" min="30" max="90" step="15" value="${draft.durationMinutes}" aria-valuetext="${durationLabel(draft.durationMinutes)}" aria-describedby="duration-limit" ${maximum<=30?'disabled':''} style="--duration-progress:${(draft.durationMinutes-30)/60*100}%;--duration-available:${Math.max(0,(maximum-30)/60*100)}%">
+    <div class="duration-ticks" aria-hidden="true">${APPOINTMENT_DURATIONS.map(minutes=>`<span data-minutes="${minutes}" class="${minutes>maximum?'unavailable':''}">${durationTick(minutes)}</span>`).join('')}</div>
     <p class="duration-summary" aria-live="polite">${selectedSlots().length?bookingTime()+' IST':'Choose an available duration.'}</p>
     <p id="duration-limit" class="duration-limit">${maximum<90&&maximum?'Maximum available: '+durationLabel(maximum):''}</p></fieldset>`;
 }

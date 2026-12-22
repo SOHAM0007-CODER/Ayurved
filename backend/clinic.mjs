@@ -58,7 +58,7 @@ function createBooking(state,user,data,now) {
   check(slot,'The selected slot is no longer available. Choose another time.',409);
   check(slot.date===data.date&&slot.time===data.time,'The selected time has changed. Choose another slot.',409);
   const minutes=data.durationMinutes??SLOT_MINUTES;
-  check(APPOINTMENT_DURATIONS.includes(minutes),'Choose a duration of 30, 60 or 90 minutes.');
+  check(APPOINTMENT_DURATIONS.includes(minutes),'Choose a duration from 30 to 90 minutes in 15-minute increments.');
   const freeSlots=state.slots.filter(s=>available(state,s,now));
   const reserved=consecutiveSlots(freeSlots,slot.id,minutes);
   check(reserved.length>0,'That duration is no longer available. Choose another time or a shorter duration.',409);
@@ -72,7 +72,7 @@ function createBooking(state,user,data,now) {
   let patient=state.patients.find(p=>p.accountId===owner&&p.phone===fields.phone&&p.name.toLowerCase()===fields.name.toLowerCase());
   if(!patient){patient={id:uid('SWA'),accountId:owner,name:fields.name,phone:fields.phone};state.patients.push(patient);}
   Object.assign(patient,{age:Number(fields.age),gender:fields.gender,email:fields.email,city:fields.city,symptoms:fields.symptoms});
-  const visit={id:uid('VIS'),patientId:patient.id,accountId:owner,slotId:slot.id,slotIds:reserved.map(s=>s.id),date:slot.date,time:slot.time,end:reserved.at(-1).end,durationMinutes:minutes,mode:fields.mode,channel:fields.channel,concern:fields.concern,symptoms:fields.symptoms,duration:fields.duration,history:fields.history,allergies:fields.allergies,visitType:fields.visitType,status:'confirmed',fee:fields.mode==='video'?700:500,payment:fields.mode==='video'?'pending-demo-payment':'pay-at-clinic',medicines:'',notes:'',createdBy:user.role,consentAt:now.toISOString()};
+  const visit={id:uid('VIS'),patientId:patient.id,accountId:owner,slotId:slot.id,slotIds:reserved.map(s=>s.id),date:slot.date,time:slot.time,end:timeAfter(slot.time,minutes),reservedUntil:reserved.at(-1).end,durationMinutes:minutes,mode:fields.mode,channel:fields.channel,concern:fields.concern,symptoms:fields.symptoms,duration:fields.duration,history:fields.history,allergies:fields.allergies,visitType:fields.visitType,status:'confirmed',fee:fields.mode==='video'?700:500,payment:fields.mode==='video'?'pending-demo-payment':'pay-at-clinic',medicines:'',notes:'',createdBy:user.role,consentAt:now.toISOString()};
   state.appointments.push(visit);queueNotification(state,visit);audit(state,user,'appointment-created',visit.id);
   return visit.id;
 }
@@ -81,7 +81,8 @@ function rescheduleBooking(state,visit,data,now) {
   const {date,time}=data;
   const minutes=clockMinutes(visitEnd(visit))-clockMinutes(visit.time);
   check(APPOINTMENT_DURATIONS.includes(minutes),'This older appointment has a custom duration. Cancel and rebook it using a supported duration.');
-  check(validDate(date)&&validTime(time)&&timeAfter(time,minutes),'Choose a valid date and start time.');
+  const reservedMinutes=Math.ceil(minutes/SLOT_MINUTES)*SLOT_MINUTES;
+  check(validDate(date)&&validTime(time)&&timeAfter(time,reservedMinutes),'Choose a valid date and start time.');
   check(dateTime(date,time)>now&&dateTime(date,time).getTime()-now.getTime()<=366*86400000,'Choose a future time within the next year.');
   check(!onLeave(date,state.leaves),'Choose a day when the doctor is available.');
   const reserved=[];
@@ -97,7 +98,7 @@ function rescheduleBooking(state,visit,data,now) {
     }
     reserved.push(slot);
   }
-  Object.assign(visit,{slotId:reserved[0].id,slotIds:reserved.map(s=>s.id),date,time,end:reserved.at(-1).end,durationMinutes:minutes});
+  Object.assign(visit,{slotId:reserved[0].id,slotIds:reserved.map(s=>s.id),date,time,end:timeAfter(time,minutes),reservedUntil:reserved.at(-1).end,durationMinutes:minutes});
 }
 function removeItem(state,user,data) {
   confirm(data);
