@@ -113,7 +113,13 @@ const info = {
   privacy: `<div class="eyebrow">YOUR PRIVACY</div><h2 id="detail-title">A private, local<br><em>preview.</em></h2><p>This demonstration site has no analytics, advertising trackers, contact API, or booking backend. Form entries create browser-local demo patient records and receipts.</p><p>You can inspect the same demo records from the Doctor and Admin views. Role switching is a UI preview, not secure authentication. Demo bookings, patient notes, and content edits are saved in this browser’s local storage. Use fictional information; no form data is sent to a clinic or emailed. Photos and fonts are served with this website.</p><p>The hosting service may process ordinary request information necessary to serve this site.</p>`,
   website: `<div class="eyebrow">ABOUT THIS WEBSITE</div><h2 id="detail-title">A fresh expression<br>of <em>Ayurvedic care.</em></h2><p>This website preview for Swasthyam Ayurvedic Hospital presents Ayurvedic care, a single-doctor introduction, and a sample booking experience.</p><p>All branding, copy, styling, and interface code were created for this concept. None of the reference clinic’s photos are used. The images are independent Unsplash stock photos used as placeholders.</p><p>The doctor’s name, professional details, and hospital location are to be added. The portrait is a stock photo placeholder. The sample booking flow does not create a real appointment.</p>`
 };
-$$('[data-info]').forEach(button => button.addEventListener('click', () => showDetail(`<div class="detail-body">${info[button.dataset.info]}</div>`)));
+$$('[data-info]').forEach(button => button.addEventListener('click', () => {
+  const key=button.dataset.info;
+  const trial=window.SwasthyamDemo?.connected;
+  const privacy=`<div class="eyebrow">YOUR PRIVACY</div><h2 id="detail-title">Clinic trial.</h2><p>This local trial uses Supabase for authenticated bookings and clinic records. Use fictional information only. Access depends on your authenticated account and assigned role.</p><p>Messages, payments and video consultations are disabled. Sign out when you finish using the clinic workspace.</p>`;
+  const about=`<div class="eyebrow">ABOUT THIS WEBSITE</div><h2 id="detail-title">Swasthyam Ayurved.</h2><p>This website is connected to a trial clinic database. Doctor credentials, photographs, fees and contact details are placeholders until approved for launch.</p><p>Only fictional trial appointments should be entered.</p>`;
+  showDetail(`<div class="detail-body">${trial&&key==='privacy'?privacy:trial&&key==='website'?about:info[key]}</div>`);
+}));
 
 const slides = [
   { title: 'Find your way<br>back to <em>balance.</em>', image: 'herbal-oil', alt: 'Amber botanical oil in soft natural light', label: 'THE ART OF FEELING WELL' },

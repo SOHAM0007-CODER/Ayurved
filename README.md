@@ -39,6 +39,8 @@
 
 ## 1. Overview
 
+The repository also includes an optional Supabase trial backend. When configured, the local server connects the existing booking and clinic interfaces to authenticated database operations. See [the backend setup and API guide](backend/README.md) for the connection, current scope and pending verification. The browser-local demonstration described below is still available when the backend is unconfigured.
+
 **Swasthyam Ayurved** is a responsive Ayurvedic clinic website and interactive front-end clinic workspace prototype. Designed around an editorial apothecary aesthetic, it pairs a calm, patient-facing hospital showcase with role-based previews for **Patient**, **Doctor**, and **Admin** operations — all running directly in the browser without external npm packages, bundlers, or a backend server.
 
 > [!NOTE]
