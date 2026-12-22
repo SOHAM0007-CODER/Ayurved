@@ -114,7 +114,14 @@ export function migrateClinicState(state){
   state.address||={};state.address.reviewsUrl??='';
   // About Us and Contact belong at the very end of the navigation.
   if(Array.isArray(state.navigation)){for(const id of ['about','contact']){const i=state.navigation.findIndex(n=>n.id===id);if(i>=0)state.navigation.push(...state.navigation.splice(i,1));}}
-  if(Array.isArray(state.navigation)&&!state.navigation.some(n=>n.id==='my-appointments')){const at=state.navigation.findIndex(n=>n.id==='about');state.navigation.splice(at<0?state.navigation.length:at,0,{id:'my-appointments',label:'My appointments',target:'my-appointments'});}
+  if(Array.isArray(state.navigation)&&!state.appointmentsNavigationMigrated){
+    const deleted=state.trash?.some(e=>e.kind==='nav'&&e.target==='my-appointments');
+    if(!deleted&&!state.navigation.some(n=>n.id==='my-appointments')){
+      const at=state.navigation.findIndex(n=>n.id==='about');
+      state.navigation.splice(at<0?state.navigation.length:at,0,{id:'my-appointments',label:'My appointments',target:'my-appointments'});
+    }
+    state.appointmentsNavigationMigrated=true;
+  }
   for(const e of state.trash||[])if(!e.retainUntil)e.retainUntil=retainUntil(e.kind,new Date(e.at||Date.now()));
   return state;
 }
