@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Swasthyam Ayurved | Infrastructure Cost Estimate — Supabase Pro</title>
+<style>
+* {box-sizing:border-box}
+body {margin:0;background:#edf3ef;color:#183b32;font:15px/1.5 "Segoe UI",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main {max-width:880px;margin:24px auto;background:#fff;padding:clamp(18px,4vw,42px);border-top:6px solid #185b46;box-shadow:0 6px 24px rgba(24,59,50,.06)}
+header,.line,.inputs {display:flex;align-items:center;justify-content:space-between;gap:12px}
+header {padding-bottom:14px;border-bottom:1px solid #cadbd2}
+.brand {font:bold 20px Georgia,serif}
+time,small {display:block;color:#50645d;font:normal 13px/1.4 "Segoe UI",system-ui,sans-serif}
+button {background:#185b46;color:#fff;padding:9px 15px;border:none;border-radius:6px;font:600 13.5px/1 "Segoe UI",system-ui,sans-serif;cursor:pointer}
+button:disabled {opacity:.5}
+h1,h2,p {margin:0}
+h1 {font:normal clamp(26px,4vw,34px)/1.15 Georgia,serif;margin:18px 0 6px}
+h2 {font:normal 20px Georgia,serif;margin:24px 0 8px;padding-top:10px;border-top:1px solid #e4ece7}
+.badge {display:inline-block;background:#f7ebe4;color:#8c3818;font-size:12px;font-weight:600;padding:3px 9px;border-radius:99px;margin-bottom:8px}
+.total {background:#154f3d;color:#fff;padding:18px 22px;margin:14px 0 8px;border-radius:8px}
+.total strong {font-size:clamp(28px,5vw,40px);line-height:1.15}
+.total .line {flex-wrap:wrap}
+.total p {border-top:1px solid #ffffff40;margin-top:10px;padding-top:9px;font-size:14px;color:#e8f3ee}
+.line span {font-weight:600;font-size:17px}
+.cards {display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:12px 0}
+.card {background:#f6faf7;border:1px solid #d5e3dc;border-radius:7px;padding:12px}
+.card b {display:block;font-size:11.5px;color:#485f56;text-transform:uppercase;letter-spacing:.3px}
+.card strong {display:block;font-size:20px;color:#154f3d;margin:2px 0}
+table {border-collapse:collapse;width:100%;margin-bottom:8px}
+td,th {padding:8px 8px 8px 0;text-align:left;border-bottom:1px solid #dce6e0;vertical-align:top}
+.costs td:last-child,.costs th:last-child {text-align:right;white-space:nowrap;padding-left:12px}
+.costs td:last-child {font-weight:600}
+tfoot {color:#135340;background:#ecf5ef}
+tfoot th {padding:9px 8px}
+.note {color:#485f56;font-size:13.5px;margin:6px 0 12px}
+.warn {background:#fff4ef;border-left:4px solid #b8421b;padding:10px 13px;border-radius:4px;font-size:13.5px;margin:10px 0}
+details {border-top:1px solid #cadbd2;padding:10px 0}
+summary {cursor:pointer;font-weight:600;color:#185b46;font-size:14.5px}
+.inputs {justify-content:flex-start;flex-wrap:wrap;margin-top:10px;gap:14px}
+label {font-size:13px;color:#354e45;font-weight:600}
+input[type=number],select {display:block;font:inherit;width:175px;border:1px solid #719387;padding:6px 8px;border-radius:4px;margin-top:3px;background:#fff}
+.chk {display:flex;align-items:center;gap:7px;padding-top:16px}
+.chk input {width:auto;margin:0}
+#status {color:#982f13;font-weight:600;margin-top:6px}
+ul.checks {margin:8px 0 4px;padding-left:18px;font-size:14px}
+ul.checks li {margin:4px 0}
+@media(max-width:600px){main{margin:0}.total .line{display:grid;gap:4px}td,th{font-size:13.5px}}
+@page {size:A4;margin:11mm 13mm}
+@media print {
+  body {background:#fff;font-size:10pt;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+  main {margin:0;padding:0;border:0;max-width:none;box-shadow:none}
+  button,details.controls,#status {display:none}
+  .total {padding:12px 16px;margin:10px 0}
+  .total strong {font-size:24pt}
+  h2 {font-size:13.5pt;margin:14px 0 6px;page-break-after:avoid}
+  tr,li {page-break-inside:avoid}
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div class="brand">Swasthyam Ayurved<time datetime="2026-12-18">18 December 2026 · Option A: Supabase Pro Infrastructure</time></div>
+  <button id="print">Print / Save PDF</button>
+</header>
+
+<h1>Infrastructure Cost Estimate (Supabase Pro)</h1>
+<span class="badge">Infrastructure Only · Exceeds ₹30,000/yr Budget</span>
+<p>Estimated third-party infrastructure and messaging costs using <strong>Supabase Pro ($25/mo)</strong> with Cloudflare Pages hosting and Indian OTP/messaging providers. All infrastructure charges are paid directly to the respective service providers.</p>
+
+<div class="total" aria-live="polite">
+  <div class="line"><span>Year-1 Total (Incl. 18% GST)</span><strong id="annual"></strong></div>
+  <p id="split"></p>
+</div>
+<p class="note" id="basis"></p>
+
+<div class="cards">
+  <div class="card"><b>Pre-Tax Total</b><strong id="pretax"></strong><small>Before 18% GST</small></div>
+  <div class="card"><b>Year-2+ Renewal</b><strong id="year2"></strong><small id="year2Note"></small></div>
+  <div class="card"><b>vs. ₹30,000 Ceiling</b><strong id="overage"></strong><small>Supabase Pro alone is ₹31,860/yr</small></div>
+</div>
+
+<details class="controls" open>
+  <summary>Adjust Volume, FX &amp; Messaging Mode</summary>
+  <form id="options" class="inputs">
+    <label>Bookings / month<input id="volume" type="number" min="50" max="5000" required value="500"></label>
+    <label>Rupees per USD<input id="fx" type="number" min="50" max="150" step="any" required value="90"></label>
+    <label>SMS Fallback %<input id="smsPct" type="number" min="0" max="100" required value="25"></label>
+    <label>Messaging &amp; Backup
+      <select id="msgMode">
+        <option value="managed" selected>Managed BSP (MSG91 WA ₹500/mo + Paid Backup)</option>
+        <option value="lean">Lean (Direct Meta WA + Fast2SMS + R2 Free)</option>
+      </select>
+    </label>
+    <label class="chk"><input id="includeSms" type="checkbox" checked>Include TRAI DLT + SMS OTP</label>
+  </form>
+  <p id="status" role="status"></p>
+</details>
+
+<h2>1. Upfront / Annual Setup</h2>
+<table class="costs" aria-label="Setup costs">
+  <thead><tr><th>Item</th><th>Base</th><th>Incl. GST / FX</th></tr></thead>
+  <tbody id="setup"></tbody>
+  <tfoot><tr><th scope="row">Total Setup</th><th id="upfrontBase"></th><th id="upfrontGst"></th></tr></tfoot>
+</table>
+
+<h2>2. Monthly &amp; Year-1 Running Costs</h2>
+<table class="costs" aria-label="Recurring costs">
+  <thead><tr><th>Component &amp; Provider</th><th>Monthly (Incl. GST)</th><th>Year-1 (Incl. GST)</th></tr></thead>
+  <tbody id="recurring"></tbody>
+  <tfoot><tr><th scope="row">Total Recurring (12 Mos)</th><th id="recMonthly"></th><th id="recYearly"></th></tr></tfoot>
+</table>
+
+<div class="warn">
+  <strong>Key Notes:</strong> (1) <strong>Why this crosses ₹30k:</strong> Supabase Pro ($25/mo = ₹31,860/yr incl. GST) exceeds the budget before domain, TRAI DLT (₹5,900/yr annual renewal), SMS, or WhatsApp. See <code>clinic-quotation-min.html</code> (~₹12,926/yr). (2) Supabase Pro backs up the database daily (7 days), <em>not</em> uploaded files. (3) Porkbun handles <code>.in</code> (~$7.83/yr) since Cloudflare Registrar does not support <code>.in</code>. (4) <strong>Usage growth:</strong> WhatsApp Marketing (₹0.863 + GST) and intl Auth (~₹2.50 + GST) cost more than domestic Utility/Auth (₹0.115 + GST); Supabase Pro overages apply past 8 GB DB, 100 GB storage, or 250 GB egress.
+</div>
+
+<h2>3. Scope Covered (All Meeting Notes &amp; Launch Checks)</h2>
+<table>
+  <thead><tr><th>Area</th><th>What Is Included</th></tr></thead>
+  <tbody>
+    <tr><td><b>Auth, OTP &amp; Security</b></td><td>Multi-channel OTP (WhatsApp, DLT SMS fallback, custom SMTP Email); Patient "My Appointments" login; <code>HttpOnly; Secure; SameSite=Strict</code> cookies (no preview switcher/demo OTP); distinct patient IDs + delegated family-phone access; Doctor=Admin RBAC via Postgres RLS.</td></tr>
+    <tr><td><b>Scheduling &amp; Concurrency</b></td><td>Atomic Postgres slot lock on <code>(date, time) WHERE status &lt;&gt; 'cancelled'</code> before issuing receipts; 7/15/30/60-day follow-ups + 2-day auto reminders (<code>pg_cron</code>); Doctor leave blocking &amp; reschedule alerts.</td></tr>
+    <tr><td><b>Clinical &amp; Records</b></td><td>Name + Phone <code>ILIKE</code> search (<code>pg_trgm</code>, no ID search); Digital Letterpad + immutable prescriptions; 4–7 yr <code>deletion_log</code> (restore/purge), append-only audit log, typed <code>delete</code> confirmation &amp; consent-gated CSV/JSON exports.</td></tr>
+    <tr><td><b>Public Site, Media &amp; Reviews</b></td><td>Doctor-first hero + achievements marquee; free-text intake (optional age/gender; no symptom search); static Quick Help FAQ bot; WebP uploads (&le;300 KB) to Supabase Storage (100 GB); Google Business Profile API review replies (₹0, requires 60+ day verified profile &amp; OAuth approval).</td></tr>
+    <tr><td><b>Backups, Monitoring &amp; Legal</b></td><td>Supabase 7-day DB backups + separate encrypted file backup; Sentry (5k errors/mo) &amp; UptimeRobot (50 monitors, Better Stack as backup) free tiers; DPDP Act consent, restore test &amp; real SMS/WA delivery check before go-live.</td></tr>
+    <tr><td><b>Phase 2 Video (Deferred)</b></td><td>Afternoon 10/15/20-min UK/out-of-town slots stay disabled until online advance payment is wired: <strong>Razorpay</strong> (₹0 setup/AMC; 2.36% domestic / 3.54% intl incl. GST) + <strong>100ms / Daily.co</strong> (10,000 mins/mo free; ~$0.004/min after) + Email OTP for non-+91 numbers.</td></tr>
+  </tbody>
+</table>
+</main>
+
+<script>
+const byId = id => document.getElementById(id)
+const fmt = new Intl.NumberFormat('en-IN', {style:'currency', currency:'INR', minimumFractionDigits:0, maximumFractionDigits:0})
+const money = n => fmt.format(Math.round(n))
+
+function render() {
+  const form = byId('options')
+  const ok = form.checkValidity()
+  byId('print').disabled = !ok
+  byId('status').textContent = ok ? '' : 'Enter valid positive numbers (SMS fallback 0–100%).'
+  if (!ok) return
+
+  const vol = byId('volume').valueAsNumber
+  const fx = byId('fx').valueAsNumber
+  const smsPct = byId('smsPct').valueAsNumber / 100
+  const msgMode = byId('msgMode').value
+  const includeSms = byId('includeSms').checked
+  const managed = msgMode === 'managed'
+
+  const domainBase = 7.83 * fx
+  const domainTotal = domainBase * 1.03
+  const dltBase = includeSms ? 5000 : 0
+  const dltGst = dltBase * 1.18
+  const yearlySmsCount = includeSms ? Math.ceil(vol * 1.2 * smsPct * 12) : 0
+  const smsPackBase = !includeSms ? 0 : (managed ? Math.max(1250, Math.ceil(yearlySmsCount / 5000) * 1250) : Math.max(500, Math.ceil((yearlySmsCount * 0.25) / 100) * 100))
+  const smsPackGst = smsPackBase * 1.18
+
+  const setupRows = [
+    ['.in Domain (Porkbun + Cloudflare Free DNS)', '<small>~$7.83/yr; free SSL &amp; WHOIS</small>', domainBase, domainTotal],
+    ['TRAI DLT Registration (Entity + Header + Templates)', includeSms ? '<small>Mandatory annual renewal</small>' : '<small>Deferred (WA + Email only)</small>', dltBase, dltGst],
+    [managed ? 'MSG91 SMS Pack (5,000 SMS @ ₹0.25)' : 'Fast2SMS Wallet (₹0.25/SMS, unlimited validity)', includeSms ? '<small>~' + Math.floor(smsPackBase / 0.25).toLocaleString('en-IN') + ' SMS (~' + yearlySmsCount.toLocaleString('en-IN') + '/yr needed)</small>' : '<small>Skipped</small>', smsPackBase, smsPackGst]
+  ]
+  byId('setup').innerHTML = setupRows.map(([n, d, b, g]) => `<tr><td><b>${n}</b>${d}</td><td>${money(b)}</td><td>${money(g)}</td></tr>`).join('')
+  const upfrontBase = setupRows.reduce((s, r) => s + r[2], 0)
+  const upfrontGst = setupRows.reduce((s, r) => s + r[3], 0)
+  byId('upfrontBase').textContent = money(upfrontBase)
+  byId('upfrontGst').textContent = money(upfrontGst)
+
+  const supaBaseMo = 25 * fx
+  const supaGstMo = supaBaseMo * 1.18
+  const bspBaseYr = managed ? 5000 : 0
+  const bspGstYr = bspBaseYr * 1.18
+  const waMsgsMo = Math.round(vol * (2 + 1.2 * (includeSms ? (1 - smsPct) : 1)))
+  const waBaseMo = waMsgsMo * 0.115
+  const waGstMo = waBaseMo * 1.18
+  const emailsYr = Math.round(vol * 2.5 * 12)
+  const emailBaseYr = managed ? 0 : Math.max(1, Math.ceil(emailsYr / 2 / 10000)) * 2 * 150
+  const emailGstYr = emailBaseYr * 1.18
+  const backupBaseMo = managed ? 300 : 0
+  const backupGstMo = backupBaseMo * 1.18
+
+  const recRows = [
+    ['Supabase Pro ($25/mo)', '8 GB DB, 100 GB storage, 250 GB egress, 2M Edge Functions, 7-day DB backups', supaGstMo, supaGstMo * 12],
+    ['Cloudflare Pages (Static Frontend)', 'Global CDN, SSL &amp; unlimited static bandwidth', 0, 0],
+    [managed ? 'MSG91 WhatsApp Wrapper (₹500/mo)' : 'Meta WhatsApp Direct API Fee', managed ? '10 paid months in Year 1 (2 months waived)' : '₹0 BSP wrapper fee', bspGstYr / 12, bspGstYr],
+    ['Meta WhatsApp Messages', `${waMsgsMo.toLocaleString('en-IN')} Utility/Auth msgs/mo @ ₹0.115 + GST; 1k service free`, waGstMo, waGstMo * 12],
+    [managed ? 'MSG91 Email (Free Tier)' : 'Zoho ZeptoMail Email', managed ? 'Up to 5,000 emails/mo free' : `${emailsYr.toLocaleString('en-IN')} emails/yr (month-1 10k trial @ 100/day; paid ₹177/10k credits expire in 6 mos)`, emailGstYr / 12, emailGstYr],
+    [managed ? 'Off-Site Storage Backup' : 'Cloudflare R2 Free Off-Site Backup', managed ? 'Encrypted file backups (Supabase backs up DB only)' : '10 GB free, ₹0 egress', backupGstMo, backupGstMo * 12],
+    ['Sentry + UptimeRobot (Better Stack backup) + Google Reviews', '5k errors/mo, 50 uptime monitors (Better Stack backup), Google Review replies', 0, 0]
+  ]
+  byId('recurring').innerHTML = recRows.map(([n, d, m, y]) => `<tr><td><b>${n}</b><small>${d}</small></td><td>${money(m)}</td><td>${money(y)}</td></tr>`).join('')
+  const recMonthly = recRows.reduce((s, r) => s + r[2], 0)
+  const recYearly = recRows.reduce((s, r) => s + r[3], 0)
+  byId('recMonthly').textContent = money(recMonthly)
+  byId('recYearly').textContent = money(recYearly)
+
+  const year1Total = upfrontGst + recYearly
+  const year1Pretax = upfrontBase + (supaBaseMo * 12) + bspBaseYr + (waBaseMo * 12) + emailBaseYr + (backupBaseMo * 12)
+  const year2Total = domainTotal + dltGst + (includeSms ? smsPackGst : 0) + (supaGstMo * 12) + (managed ? 500 * 12 * 1.18 : 0) + (waGstMo * 12) + emailGstYr + (backupGstMo * 12)
+  const overBudget = year1Total - 30000
+
+  byId('annual').textContent = money(year1Total)
+  byId('split').textContent = `${money(upfrontGst)} setup + ${money(recYearly)} recurring (~${money(year1Total / 12)}/mo effective).`
+  byId('basis').textContent = `Based on ${vol.toLocaleString('en-IN')} bookings/mo at ₹${fx}/USD, ${Math.round(smsPct * 100)}% SMS fallback, ${managed ? 'Managed BSP' : 'Lean Direct'} messaging.`
+  byId('pretax').textContent = money(year1Pretax)
+  byId('year2').textContent = money(year2Total)
+  byId('year2Note').textContent = managed ? 'Includes full 12-mo WA wrapper & DLT' : 'Includes DLT renewal & Supabase Pro'
+  byId('overage').textContent = overBudget > 0 ? ('+' + money(overBudget) + ' OVER') : (money(Math.abs(overBudget)) + ' under')
+}
+byId('print').onclick = () => window.print()
+byId('options').addEventListener('input', render)
+render()
+</script>
+</body>
+</html>

@@ -151,3 +151,31 @@ const navObserver = new IntersectionObserver(entries => {
 }, { rootMargin: '-15% 0px -60% 0px', threshold: 0 });
 $$('main section[id]').forEach(section => navObserver.observe(section));
 $('#year').textContent = new Date().getFullYear();
+
+// Reviews slider arrows
+document.addEventListener('click', event => {
+  const button = event.target.closest('[data-review-scroll]'); if (!button) return;
+  const track = $('#review-cards'), reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  track.scrollBy({ left: Number(button.dataset.reviewScroll) * Math.max(280, track.clientWidth * 0.8), behavior: reduce ? 'auto' : 'smooth' });
+});
+
+// Static quick-help assistant: pre-written jump links only, no network or model calls
+(() => {
+  const bot = $('#faq-bot'); if (!bot) return;
+  const launch = $('.faq-bot-launch', bot), panel = $('#faq-bot-panel', bot), KEY = 'swasthyam-bot-closed';
+  try { if (sessionStorage.getItem(KEY)) bot.dataset.closed = 'true'; } catch {}
+  const setOpen = open => {
+    panel.hidden = !open; launch.setAttribute('aria-expanded', String(open));
+    if (open) $$('[data-bot-go]', panel).forEach(b => { const target = document.getElementById(b.dataset.botGo); b.parentElement.hidden = !target || target.hidden; });
+  };
+  launch.addEventListener('click', () => setOpen(panel.hidden));
+  bot.addEventListener('click', event => {
+    const control = event.target.closest('[data-bot],[data-bot-go],[data-bot-login],[data-book]'); if (!control) return;
+    if (control.dataset.bot === 'close') { bot.dataset.closed = 'true'; try { sessionStorage.setItem(KEY, '1'); } catch {} setOpen(false); return; }
+    if (control.dataset.bot === 'min') { setOpen(false); launch.focus(); return; }
+    if (control.dataset.botGo) document.getElementById(control.dataset.botGo)?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    if (control.hasAttribute('data-bot-login')) window.SwasthyamDemo?.openPatientLogin?.();
+    setOpen(false);
+  });
+  document.addEventListener('keydown', event => { if (event.key === 'Escape' && !panel.hidden) { setOpen(false); launch.focus(); } });
+})();

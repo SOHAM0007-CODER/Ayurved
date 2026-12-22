@@ -60,6 +60,8 @@ export async function initialize() {
       await client.query('INSERT INTO swasthyam.clinic(id,data) VALUES (1,$1) ON CONFLICT DO NOTHING', [JSON.stringify(initial)]);
       // Preserve existing coverage and appointment times when splitting old, longer availability blocks.
       const {rows:[row]}=await client.query('SELECT data FROM swasthyam.clinic WHERE id=1 FOR UPDATE');
+      const before=JSON.stringify(row.data);
+      migrateClinicState(row.data);
       if(row.data.slots.some(s=>clockMinutes(s.end)-clockMinutes(s.time)>SLOT_MINUTES)){
         row.data.slots=row.data.slots.flatMap(slot=>{
           const length=clockMinutes(slot.end)-clockMinutes(slot.time);
@@ -70,8 +72,8 @@ export async function initialize() {
           }
           return parts;
         });
-        await client.query('UPDATE swasthyam.clinic SET data=$1,revision=revision+1 WHERE id=1',[JSON.stringify(row.data)]);
       }
+      if(JSON.stringify(row.data)!==before)await client.query('UPDATE swasthyam.clinic SET data=$1,revision=revision+1 WHERE id=1',[JSON.stringify(row.data)]);
       await client.query('COMMIT');
     } catch (error) {
       await client.query('ROLLBACK');

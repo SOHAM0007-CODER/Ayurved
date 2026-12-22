@@ -6,11 +6,13 @@
   "scripts": {
     "dev": "node --env-file-if-exists=.env.local backend/server.mjs",
     "start": "node --env-file-if-exists=.env.local backend/server.mjs",
-    "check": "node --check frontend/public/app.js && node --check frontend/public/demo.js && node --check frontend/public/clinic-core.mjs && node --check backend/auth.mjs && node --check backend/db.mjs && node --check backend/clinic.mjs && node --check backend/handler.mjs",
+    "check": "node --check frontend/public/app.js && node --check frontend/public/demo.js && node --check frontend/public/clinic-core.mjs && node --check backend/auth.mjs && node --check backend/db.mjs && node --check backend/clinic.mjs && node --check backend/handler.mjs && node --check frontend/public/photo-store.mjs && node --check frontend/public/photo-compression.mjs && node --check frontend/public/photo-worker.mjs",
     "test": "node --test tests/demo-core.test.mjs tests/search-prescriptions.test.mjs tests/clinic-core.test.mjs",
     "test:integration": "node --env-file-if-exists=.env.test --test tests/backend.integration.test.mjs"
   },
-  "engines":{"node":"24.x"},
+  "engines": {
+    "node": "24.x"
+  },
   "dependencies": {
     "pg": "^8.23.1"
   }

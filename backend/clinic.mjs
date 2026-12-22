@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { indiaDate, uid, softDelete, restoreEntry, SLOTS } from '../frontend/public/demo-core.mjs';
-import { validateDetails, normalizePhone, onLeave, addLeave, queueNotification, exportRows } from '../frontend/public/clinic-core.mjs';
+import { validateDetails, normalizePhone, onLeave, addLeave, queueNotification, queueFollowUpReminder, exportRows } from '../frontend/public/clinic-core.mjs';
 import { snapshotPrescription } from '../frontend/public/letterpad-core.mjs';
 import { APPOINTMENT_DURATIONS, SLOT_MINUTES, clockMinutes, timeAfter, isHalfHour, consecutiveSlots, visitEnd, overlapsVisit } from '../frontend/public/slot-duration.mjs';
 
@@ -71,9 +71,11 @@ function createBooking(state,user,data,now) {
   const owner=staff(user)?null:user.id;
   let patient=state.patients.find(p=>p.accountId===owner&&p.phone===fields.phone&&p.name.toLowerCase()===fields.name.toLowerCase());
   if(!patient){patient={id:uid('SWA'),accountId:owner,name:fields.name,phone:fields.phone};state.patients.push(patient);}
-  Object.assign(patient,{age:Number(fields.age),gender:fields.gender,email:fields.email,city:fields.city,symptoms:fields.symptoms});
+  Object.assign(patient,{symptoms:fields.symptoms});
+  if(fields.age!=='')patient.age=Number(fields.age);else if(patient.age===undefined)patient.age=null;
+  for(const key of ['gender','email','city'])if(fields[key])patient[key]=fields[key];else if(patient[key]===undefined)patient[key]='';
   const visit={id:uid('VIS'),patientId:patient.id,accountId:owner,slotId:slot.id,slotIds:reserved.map(s=>s.id),date:slot.date,time:slot.time,end:timeAfter(slot.time,minutes),reservedUntil:reserved.at(-1).end,durationMinutes:minutes,mode:fields.mode,channel:fields.channel,concern:fields.concern,symptoms:fields.symptoms,duration:fields.duration,history:fields.history,allergies:fields.allergies,visitType:fields.visitType,status:'confirmed',fee:fields.mode==='video'?700:500,payment:fields.mode==='video'?'pending-demo-payment':'pay-at-clinic',medicines:'',notes:'',createdBy:user.role,consentAt:now.toISOString()};
-  state.appointments.push(visit);queueNotification(state,visit);audit(state,user,'appointment-created',visit.id);
+  state.appointments.push(visit);queueNotification(state,visit);if(visit.visitType==='followup')queueFollowUpReminder(state,visit,now);audit(state,user,'appointment-created',visit.id);
   return visit.id;
 }
 function rescheduleBooking(state,visit,data,now) {
@@ -209,8 +211,8 @@ export function applyAction(state,user,action,data,now=new Date()) {
       if(data.target==='doctor')state.doctor.photo=id;
       return id;
     }
-    case 'profile': needAdmin(user);state.doctor.name=field(data,'doctorName',100,true);state.doctor.credentials=field(data,'credentials',300,true);state.doctor.achievements=field(data,'achievements',2000).split('\n').map(s=>s.trim()).filter(Boolean).slice(0,12);return;
-    case 'settings': needAdmin(user);state.hospital=field(data,'hospital',100,true);state.address={title:field(data,'title',120,true),text:field(data,'address',400,true),hours:field(data,'hours',150,true)};return;
+    case 'profile': needAdmin(user);state.doctor.name=field(data,'doctorName',100,true);state.doctor.credentials=field(data,'credentials',300,true);state.doctor.achievements=field(data,'achievements',2000).split('\n').map(s=>s.trim()).filter(Boolean).slice(0,12);if(Array.isArray(data.awardPhotos))state.doctor.awardPhotos=data.awardPhotos.filter(id=>state.photos.some(p=>p.id===id)).slice(0,12);return;
+    case 'settings': needAdmin(user);state.hospital=field(data,'hospital',100,true);state.address={title:field(data,'title',120,true),text:field(data,'address',400,true),hours:field(data,'hours',150,true),reviewsUrl:field(data,'reviewsUrl',300)};check(!state.address.reviewsUrl||/^https:\/\//i.test(state.address.reviewsUrl),'Use an HTTPS reviews link.');return;
     case 'card-add': needAdmin(user);state.cards.push({id:uid('card'),title:field(data,'title',100,true),text:field(data,'text',2000,true),category:field(data,'category',60)});return;
     case 'card-edit': {needAdmin(user);const card=state.cards.find(c=>c.id===data.id);check(card,'Card not found.',404);card.title=field(data,'title',100,true);card.text=field(data,'text',2000,true);return;}
     case 'nav-add': needAdmin(user);check(state.sections.some(s=>s.id===data.target)||state.cards.some(c=>c.id===data.target)||data.target==='booking','Invalid destination.');state.navigation.push({id:uid('nav'),label:field(data,'label',40,true),target:data.target,custom:true});return;
