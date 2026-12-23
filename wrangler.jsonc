@@ -1,0 +1,17 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "swasthyam-ayurved-trial",
+  "main": "worker.mjs",
+  "compatibility_date": "2025-09-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "preview_urls": false,
+  "secrets": {
+    "required": ["CLINIC_DATABASE_URL", "CLINIC_NEON_AUTH_URL", "CLINIC_ORIGIN", "CLINIC_AUTH_COOKIE_SECRET"]
+  },
+  "assets": {
+    "directory": "./frontend/public",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/clinic/*"]
+  }
+}

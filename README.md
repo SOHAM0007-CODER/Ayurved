@@ -28,6 +28,21 @@ Open [the local website](http://127.0.0.1:4173/). The current workspace has its 
 
 See [the backend guide](backend/README.md) for the exact Neon project, migration history, table guide and setup.
 
+## Cloudflare Workers
+
+The hosting adapter is prepared in `worker.mjs` and `wrangler.jsonc`. It serves the same frontend assets and clinic API using the Neon serverless HTTP driver.
+
+Run `npm run cloudflare:build` to compile and check the Worker without uploading it. The future hosted trial requires a Cloudflare account and the following encrypted Worker secrets. Use the existing restricted Neon trial connection and the exact HTTPS Worker origin.
+
+| Secret | Value |
+| --- | --- |
+| `CLINIC_DATABASE_URL` | Restricted Neon PostgreSQL connection string |
+| `CLINIC_NEON_AUTH_URL` | Neon branch Auth endpoint |
+| `CLINIC_ORIGIN` | Exact public HTTPS Worker origin |
+| `CLINIC_AUTH_COOKIE_SECRET` | Cryptographically generated signing secret of at least 32 characters |
+
+After signing in to Cloudflare, add the exact hosted origin to the Neon Auth trusted domains. The prepared Worker can then be deployed with Wrangler's `--secrets-file` option using a private Git-ignored environment file. Use the existing trial only for fictional records. Hosting has not been performed as part of the local merge.
+
 ## Appointments
 
 Patients can view available half-hour slots up to one year ahead and reserve 30, 45, 60, 75 or 90 minutes. The database verifies availability and reserves the complete half-hour units needed for each booking. Staff can add, edit, remove and reschedule availability, with booked and leave conflicts enforced in PostgreSQL. Previous bookings and patient records remain available.

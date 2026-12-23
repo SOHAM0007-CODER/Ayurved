@@ -6,18 +6,23 @@
   "scripts": {
     "dev": "node --env-file-if-exists=.env.local server.mjs",
     "start": "node --env-file-if-exists=.env.local server.mjs",
-    "check": "node --check server.mjs && node --check backend/clinic-api.mjs && node --check frontend/public/app.js && node --check frontend/public/demo.js && node --check frontend/public/clinic-client.mjs && node --check frontend/public/demo-core.mjs && node --check frontend/public/clinic-core.mjs && node --check frontend/public/photo-store.mjs && node --check frontend/public/photo-compression.mjs && node --check frontend/public/photo-worker.mjs && node --check frontend/public/letterpad-core.mjs && node --check frontend/public/account.mjs && node --check frontend/public/schedule.mjs && node --check frontend/public/slot-duration.mjs && node --check backend/clinic-service.mjs",
+    "check": "node --check server.mjs && node --check backend/clinic-api.mjs && node --check frontend/public/app.js && node --check frontend/public/demo.js && node --check frontend/public/clinic-client.mjs && node --check frontend/public/demo-core.mjs && node --check frontend/public/clinic-core.mjs && node --check frontend/public/photo-store.mjs && node --check frontend/public/photo-compression.mjs && node --check frontend/public/photo-worker.mjs && node --check frontend/public/letterpad-core.mjs && node --check frontend/public/account.mjs && node --check frontend/public/schedule.mjs && node --check frontend/public/slot-duration.mjs && node --check backend/clinic-service.mjs && node --check worker.mjs",
     "test": "node --test tests/demo-core.test.mjs tests/search-prescriptions.test.mjs tests/clinic-core.test.mjs tests/slot-duration.test.mjs",
     "build:auth": "esbuild frontend/clinic-auth.mjs --bundle --platform=browser --format=esm --outfile=frontend/public/neon-auth-client.mjs",
     "predev": "npm run build:auth",
-    "prestart": "npm run build:auth"
+    "prestart": "npm run build:auth",
+    "cloudflare:dev": "npm run build:auth && wrangler dev --local",
+    "cloudflare:build": "npm run build:auth && wrangler deploy --dry-run",
+    "cloudflare:deploy": "npm run build:auth && wrangler deploy"
   },
   "dependencies": {
     "@neon/auth": "0.9.0",
+    "@neondatabase/serverless": "1.2.2",
     "jose": "6.3.1",
     "pg": "8.23.1"
   },
   "devDependencies": {
-    "esbuild": "0.28.2"
+    "esbuild": "0.28.2",
+    "wrangler": "4.172.1"
   }
 }
