@@ -2,18 +2,14 @@
   "name": "swasthyam-ayurveda",
   "version": "1.0.0",
   "private": true,
-  "description": "Swasthyam patient website and authenticated clinic dashboard.",
+  "description": "Swasthyam patient website and clinic dashboard frontend.",
   "scripts": {
-    "dev": "node --env-file-if-exists=.env.local backend/server.mjs",
-    "start": "node --env-file-if-exists=.env.local backend/server.mjs",
-    "check": "node --check frontend/public/app.js && node --check frontend/public/demo.js && node --check frontend/public/clinic-core.mjs && node --check backend/auth.mjs && node --check backend/db.mjs && node --check backend/clinic.mjs && node --check backend/handler.mjs && node --check frontend/public/photo-store.mjs && node --check frontend/public/photo-compression.mjs && node --check frontend/public/photo-worker.mjs",
-    "test": "node --test tests/demo-core.test.mjs tests/search-prescriptions.test.mjs tests/clinic-core.test.mjs",
-    "test:integration": "node --env-file-if-exists=.env.test --test tests/backend.integration.test.mjs"
+    "dev": "node server.mjs",
+    "start": "node server.mjs",
+    "check": "node --check server.mjs && node --check frontend/public/app.js && node --check frontend/public/demo.js && node --check frontend/public/clinic-core.mjs && node --check frontend/public/account.mjs && node --check frontend/public/schedule.mjs && node --check frontend/public/slot-duration.mjs && node --check frontend/public/photo-store.mjs && node --check frontend/public/photo-compression.mjs && node --check frontend/public/photo-worker.mjs",
+    "test": "node --test tests/demo-core.test.mjs tests/search-prescriptions.test.mjs tests/clinic-core.test.mjs"
   },
   "engines": {
     "node": "24.x"
-  },
-  "dependencies": {
-    "pg": "^8.23.1"
   }
 }

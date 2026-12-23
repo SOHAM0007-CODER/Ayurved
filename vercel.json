@@ -4,13 +4,6 @@
   "outputDirectory": "frontend/public",
   "installCommand": "npm ci",
   "buildCommand": "npm run check",
-  "rewrites": [
-    {"source":"/api/state","destination":"/api/index?route=state"},
-    {"source":"/api/session","destination":"/api/index?route=session"},
-    {"source":"/api/slots","destination":"/api/index?route=slots"},
-    {"source":"/api/action","destination":"/api/index?route=action"},
-    {"source":"/api/auth/:action","destination":"/api/index?route=auth/:action"}
-  ],
   "headers": [
     {"source": "/(.*)", "headers": [
       {"key":"X-Content-Type-Options","value":"nosniff"},
