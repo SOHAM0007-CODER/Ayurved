@@ -24,8 +24,9 @@ export function slotAvailable(date, time, appointments, now = new Date(), {horiz
   return inRange && SLOTS.includes(time) && new Date(`${date}T${time}:00+05:30`) > now && !appointments.some(a=>a.date===date && a.time===time && a.status!=='cancelled');
 }
 export function can(role, action) {
-  if(role==='admin' || role==='doctor') return true;
-  return role==='patient' && action==='cancel';
+  if(role==='admin') return true;
+  if(role==='patient') return action==='cancel';
+  return role==='doctor' && ['patients','photos','visibility','notes','prescriptions','cancel'].includes(action);
 }
 export const STAFF_HORIZON_DAYS = 120;
 export const RETENTION_YEARS = {appointment:4, patient:7, default:7};

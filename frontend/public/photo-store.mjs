@@ -1,9 +1,5 @@
 import {preparePhoto,validatePhoto} from './photo-compression.mjs';
 export {validatePhoto};
-const openDB=()=>new Promise((resolve,reject)=>{const request=indexedDB.open('swasthyam-photos',1);request.onupgradeneeded=()=>request.result.createObjectStore('photos');request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error);});
-export async function photoBlob(id,blob){
-  const db=await openDB();try{return await new Promise((resolve,reject)=>{const tx=db.transaction('photos',blob?'readwrite':'readonly');const req=blob?tx.objectStore('photos').put(blob,id):tx.objectStore('photos').get(id);let result;req.onsuccess=()=>result=req.result;tx.oncomplete=()=>resolve(result);tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||new Error('Photo storage failed.'));});}finally{db.close();}
-}
 export async function compressPhoto(file){
   validatePhoto(file);
   if(typeof Worker!=='function'||typeof OffscreenCanvas!=='function'||typeof createImageBitmap!=='function')return preparePhoto(file);

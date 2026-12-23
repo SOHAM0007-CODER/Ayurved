@@ -1,6 +1,6 @@
 import {indiaDate,uid,slotAvailable,addDays,retainUntil,STAFF_HORIZON_DAYS} from './demo-core.mjs';
 
-export const VIDEO_DISABLED_MESSAGE = 'Video consultations open soon, together with online advance payment. Please choose an in-clinic visit.';
+export const CONCERNS = ['General consultation','Digestive concerns','Joint / back discomfort','Skin / hair concerns','Sleep / stress concerns','Metabolic health','Women’s health','Follow-up','Other'];
 export const FOLLOWUP_DAYS = [7,15,30,60];
 export const FOLLOWUP_REMINDER_LEAD_DAYS = 2;
 export const CHANNELS = ['sms','whatsapp','email'];
@@ -33,6 +33,7 @@ export function validateDetails(d){
   const age=String(d.age??'').trim();
   if(age!==''&&(!/^\d{1,3}$/.test(age)||Number(age)>120))return 'Age is optional; if entered, use a number between 0 and 120.';
   if(d.gender&&!['female','male','other','undisclosed'].includes(d.gender))return 'Choose a valid gender option, or leave it blank.';
+  if(!CONCERNS.includes(d.concern))return 'Choose a consultation concern.';
   if(!['first','followup'].includes(d.visitType))return 'Choose first visit or follow-up.';
   if(String(d.symptoms??'').trim().length<3||d.symptoms.length>1500)return 'Describe your problem in 3–1500 characters.';
   if(d.email&&!validEmail(d.email))return 'Enter a valid email address, e.g. name@example.com.';
@@ -40,8 +41,7 @@ export function validateDetails(d){
   if(d.duration&&!validDuration(d.duration))return 'Duration can contain letters, numbers and simple punctuation, e.g. 2 weeks.';
   if(!CHANNELS.includes(d.channel))return 'Choose SMS, WhatsApp or email.';
   if((d.channel==='email'||d.mode==='video')&&!validEmail(d.email))return 'Email is required for email verification and video consultations.';
-  if(d.mode==='video')return VIDEO_DISABLED_MESSAGE;
-  if(d.mode!=='clinic')return 'Choose an in-clinic consultation.';
+  if(!['clinic','video'].includes(d.mode))return 'Choose in-clinic or video consultation.';
   if(!d.consent)return 'Please agree to the booking and notification terms.';
   return '';
 }
@@ -67,7 +67,7 @@ export function createAppointment(state,d,actor,now=new Date()){
   if(filled(d.city))patient.city=d.city.trim();
   if(age!=='')patient.age=Number(age);else if(patient.age===undefined)patient.age=null;
   if(d.gender)patient.gender=d.gender;else if(patient.gender===undefined)patient.gender='';
-  const visit={id:uid('VIS'),patientId:patient.id,date:d.date,time:d.time,symptoms:d.symptoms,duration:d.duration,history:d.history,allergies:d.allergies,visitType:d.visitType,mode:'clinic',channel:d.channel,consentAt:now.toISOString(),medicines:'To be recorded by the doctor.',notes:'',status:'confirmed',fee:500,payment:'pay-at-clinic',createdBy:actor};
+  const visit={id:uid('VIS'),patientId:patient.id,date:d.date,time:d.time,symptoms:d.symptoms,duration:d.duration,history:d.history,allergies:d.allergies,visitType:d.visitType,mode:d.mode,concern:d.concern,channel:d.channel,consentAt:now.toISOString(),medicines:'To be recorded by the doctor.',notes:'',status:'confirmed',fee:d.mode==='video'?700:500,payment:d.mode==='video'?'pending-demo-payment':'pay-at-clinic',createdBy:actor};
   state.appointments.push(visit);
   if(visit.visitType==='followup')queueFollowUpReminder(state,visit,now);
   return visit;
@@ -83,12 +83,12 @@ export function queueFollowUpReminder(state,visit,now=new Date()){
   // which already carries the date and time, so no separate reminder is scheduled.
   const dueAt=addDays(visit.date,-FOLLOWUP_REMINDER_LEAD_DAYS);
   if(dueAt<=indiaDate(now))return null;
-  const row={id:uid('MSG'),visitId:visit.id,patientName:p.name,channel:visit.channel||'sms',destination:visit.channel==='email'?p.email:p.phone,kind:'followup-reminder',status:'scheduled-demo-preview',at:now.toISOString(),dueAt,text:`${state.hospital}: Reminder — your follow-up appointment is on ${visit.date} at ${visit.time} IST. Please complete your medicines and arrive on time.`};
+  const row={id:uid('MSG'),visitId:visit.id,patientName:p.name,channel:visit.channel||'sms',destination:visit.channel==='email'?p.email:p.phone,kind:'followup-reminder',status:'scheduled-demo-preview',at:now.toISOString(),dueAt,text:`${state.hospital}: Reminder — your follow-up appointment is on ${visit.date} at ${visit.time} IST. Please contact the clinic if you need to reschedule.`};
   state.notifications.unshift(row);return row;
 }
 export function queueNotification(state,visit,kind='appointment-confirmation',now=new Date()){
   const p=state.patients.find(p=>p.id===visit.patientId);if(!p)return;
-  const row={id:uid('MSG'),visitId:visit.id,patientName:p.name,channel:visit.channel||'sms',destination:visit.channel==='email'?p.email:p.phone,kind,status:'demo-preview',at:now.toISOString(),text:`${state.hospital}: ${kind==='appointment-cancelled'?'Your appointment is cancelled.':kind==='doctor-leave'?'Doctor is unavailable; please contact the clinic to reschedule.':'Your appointment is registered.'} ${visit.date} at ${visit.time} IST. ${visit.mode==='video'?'Video consultation.':''}`.trim()};
+  const row={id:uid('MSG'),visitId:visit.id,patientName:p.name,channel:visit.channel||'sms',destination:visit.channel==='email'?p.email:p.phone,kind,status:'demo-preview',at:now.toISOString(),text:`${state.hospital}: ${kind==='appointment-cancelled'?'Your appointment is cancelled.':kind==='appointment-rescheduled'?'Your appointment has been rescheduled.':kind==='doctor-leave'?'Doctor is unavailable; please contact the clinic to reschedule.':'Your appointment is registered.'} ${visit.date} at ${visit.time} IST. ${visit.mode==='video'?'Video consultation.':''}`};
   state.notifications.unshift(row);return row;
 }
 export function csvExport(rows){
@@ -114,7 +114,14 @@ export function migrateClinicState(state){
   state.address||={};state.address.reviewsUrl??='';
   // About Us and Contact belong at the very end of the navigation.
   if(Array.isArray(state.navigation)){for(const id of ['about','contact']){const i=state.navigation.findIndex(n=>n.id===id);if(i>=0)state.navigation.push(...state.navigation.splice(i,1));}}
-  if(Array.isArray(state.navigation)&&!state.navigation.some(n=>n.id==='my-appointments')){const at=state.navigation.findIndex(n=>n.id==='about');state.navigation.splice(at<0?state.navigation.length:at,0,{id:'my-appointments',label:'My appointments',target:'my-appointments'});}
+  if(Array.isArray(state.navigation)&&!state.appointmentsNavigationMigrated){
+    const deleted=state.trash?.some(e=>e.kind==='nav'&&e.target==='my-appointments');
+    if(!deleted&&!state.navigation.some(n=>n.id==='my-appointments')){
+      const at=state.navigation.findIndex(n=>n.id==='about');
+      state.navigation.splice(at<0?state.navigation.length:at,0,{id:'my-appointments',label:'My appointments',target:'my-appointments'});
+    }
+    state.appointmentsNavigationMigrated=true;
+  }
   for(const e of state.trash||[])if(!e.retainUntil)e.retainUntil=retainUntil(e.kind,new Date(e.at||Date.now()));
   return state;
 }

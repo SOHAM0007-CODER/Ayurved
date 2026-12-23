@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {currentWeek,indiaDate,slotAvailable,seedState,softDelete,restoreEntry,can,escapeHTML} from '../dist/demo-core.mjs';
+import {currentWeek,indiaDate,slotAvailable,seedState,softDelete,restoreEntry,can,escapeHTML} from '../frontend/public/demo-core.mjs';
 const now=new Date('2026-11-03T05:00:00Z');
 test('calendar uses Monday–Sunday in India and crosses month/year boundaries',()=>{
   assert.deepEqual(currentWeek(now).map(d=>d.key),['2026-11-02','2026-11-03','2026-11-04','2026-11-05','2026-11-06','2026-11-07','2026-11-08']);
@@ -19,12 +19,12 @@ test('past, invalid, occupied and out-of-week slots cannot be booked',()=>{
   assert.equal(slotAvailable('2026-11-03','11:00',occupied,now),false);
   occupied[0].status='cancelled';assert.equal(slotAvailable('2026-11-03','11:00',occupied,now),true);
 });
-test('doctor has admin-equivalent rights; patient cannot access records',()=>{
-  assert.equal(can('doctor','content'),true);assert.equal(can('doctor','patients'),true);
-  assert.equal(can('doctor','purge'),true);assert.equal(can('admin','purge'),true);
+test('doctor retains clinical permissions while admin controls content and deletion',()=>{
+  assert.equal(can('doctor','content'),false);assert.equal(can('doctor','patients'),true);
+  assert.equal(can('doctor','purge'),false);assert.equal(can('admin','purge'),true);
   assert.equal(can('patient','patients'),false);assert.equal(can('patient','cancel'),true);
   const state=seedState(now);assert.throws(()=>softDelete(state,'section','home','patient'));
-  assert.equal(state.trash.length,0);assert.ok(softDelete(state,'section','home','doctor').retainUntil);
+  assert.equal(state.trash.length,0);assert.ok(softDelete(state,'section','home','admin').retainUntil);
 });
 test('removing and restoring a patient preserves visits and letterpad without duplication',()=>{
   const state=seedState(now);state.notes['SWA-1001']={text:'Test note',strokes:[]};
