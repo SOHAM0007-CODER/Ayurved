@@ -1,41 +1,41 @@
-<img src="./banner.png" alt="Swasthyam Ayurved" width="100%" />
-
 # Swasthyam Ayurvedic Hospital
 
-A doctor-first Ayurvedic hospital website with patient, Doctor and Admin interfaces.
+![Swasthyam Ayurved](banner.png)
 
-## Repository layout
-
-- `frontend/public/` — HTML, styles, assets and browser JavaScript.
-- `server.mjs` — local static frontend preview.
-- `tests/` — frontend unit checks.
-- `vercel.json` — static Vercel build and output configuration.
+The clinic combines the updated frontend from the team repository with the authenticated Neon PostgreSQL backend. The patient experience has an account bar, Google sign-in, a weekly appointment calendar, and a 30–90 minute appointment-duration slider. Staff can manage availability, visits, patient records, prescriptions and leave. Admins have website content, review drafts, photos, archive restoration and export controls.
 
 ## Local development
 
-Use Node.js 24.
+Use Node.js 22.14 or newer and npm.
 
-```sh
+~~~sh
 npm ci
 npm start
 npm run check
 npm test
-```
+~~~
 
-Open http://127.0.0.1:4173/.
+Open [the local website](http://127.0.0.1:4173/). The current workspace has its Neon connection in the Git-ignored .env.local file. The server builds the Auth SDK bundle on startup.
 
-## Appointment interface
+## Project layout
 
-The patient calendar displays half-hour slots and provides a 30–90 minute duration slider with 15-minute increments after a time is selected. Doctor and Admin workspaces include availability management, patient records, prescriptions and site controls.
+- frontend/public — HTML, styles, images and browser modules from the team's latest frontend.
+- frontend/public/account.mjs — integration layer for the team's account, state, booking and staff actions.
+- frontend/public/clinic-client.mjs — Neon Auth and authenticated API client.
+- backend/clinic-api.mjs — Node HTTP API and official Neon Auth proxy.
+- neon/migrations — database schema and clinic functions, including the latest scheduling migration.
+- tests — frontend and clinic-domain tests.
 
-The frontend expects the clinic API at `/api/state`, `/api/session`, `/api/slots`, `/api/action` and `/api/auth/*`. Account access, bookings, shared availability and staff actions require a connected backend. The frontend is ready for the team's new backend integration.
+See [the backend guide](backend/README.md) for the exact Neon project, migration history, table guide and setup.
 
-Until `/api/slots` is available, signed-out visitors can view generated sample times for the selected week and try the existing duration slider. These sample slots cannot be booked. Once the endpoint returns available slots, the frontend uses its response (`{ "slots": [{ "id": "slot-id", "date": "YYYY-MM-DD", "time": "10:30", "end": "11:00" }] }`). Refresh the page after connecting the backend.
+## Appointments
 
-## Vercel
+Patients can view available half-hour slots up to one year ahead and reserve 30, 45, 60, 75 or 90 minutes. The database verifies availability and reserves the complete half-hour units needed for each booking. Staff can add, edit, remove and reschedule availability, with booked and leave conflicts enforced in PostgreSQL. Previous bookings and patient records remain available.
 
-Keep the project root at `./`. The static build checks frontend JavaScript and publishes `frontend/public` as specified in `vercel.json`.
+If launched without the Neon environment variables, the public frontend can show sample availability for preview. Connected mode requires valid authentication for bookings and staff actions.
 
-## Photo benchmarks
+## Trial boundaries
+
+Use fictional records only. Messages are saved as previews. Real SMS, WhatsApp, email delivery, payments, video consultations and review publishing require separate integrations. Permanent clinical purge is disabled. The combined site currently runs through the local Node server. Hosting a connected version requires a server deployment and production configuration.
 
 See [photo benchmarks](benchmark-results/README.md).

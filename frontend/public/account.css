@@ -9,6 +9,8 @@
 .auth-dialog input{font-size:16px}
 .auth-options{display:flex;flex-wrap:wrap;gap:14px;margin-top:20px}
 .auth-options button{color:var(--green);text-decoration:underline;font-size:14px}
+.clinic-google-button{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:12px;background:#fff;color:#1f1f1f;border:1px solid #747775}
+.clinic-google-button img{display:block;flex:0 0 20px;width:20px;height:20px;object-fit:contain}
 .schedule-list{display:grid;gap:12px;margin-top:24px}
 .schedule-row{display:flex;align-items:center;gap:18px;padding:17px 20px;border:1px solid var(--line);background:var(--paper);border-radius:6px;flex-wrap:wrap}
 .schedule-row>div:first-child{flex:1;min-width:170px}
