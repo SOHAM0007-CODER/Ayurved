@@ -50,6 +50,6 @@ Use a separate Supabase test project/database for previews, then deploy producti
 
 Website photos, doctor details, sample location, consultation fees and reviews remain placeholders. The booking system reserves real database slots for testing. Delivery of notifications, email verification/password recovery, paid video consultation, live payment processing, and Google reply publication still require provider setup. Use fictional patient information for testing until those connections, privacy requirements, backups and access controls have been reviewed for real clinical use. No old browser-local data is silently imported into the database.
 
-## Infrastructure planning
+## Photo benchmarks
 
-See [backend planning notes](backend_prep.md), [Supabase quotation](clinic-quotation-supabase-proposal.pdf), [alternative quotation](clinic-quotation-min-proposal.pdf), and [photo benchmarks](benchmark-results/README.md). These planning documents describe earlier designs and estimates. The current implementation and setup are documented above.
+See [photo benchmarks](benchmark-results/README.md).
