@@ -30,6 +30,8 @@ The patient calendar displays half-hour slots and provides a 30–90 minute dura
 
 The frontend expects the clinic API at `/api/state`, `/api/session`, `/api/slots`, `/api/action` and `/api/auth/*`. Account access, bookings, shared availability and staff actions require a connected backend. The frontend is ready for the team's new backend integration.
 
+Until `/api/slots` is available, signed-out visitors can view generated sample times for the selected week and try the existing duration slider. These sample slots cannot be booked. Once the endpoint returns available slots, the frontend uses its response (`{ "slots": [{ "id": "slot-id", "date": "YYYY-MM-DD", "time": "10:30", "end": "11:00" }] }`). Refresh the page after connecting the backend.
+
 ## Vercel
 
 Keep the project root at `./`. The static build checks frontend JavaScript and publishes `frontend/public` as specified in `vercel.json`.

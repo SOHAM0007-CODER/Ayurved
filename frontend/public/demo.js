@@ -1,4 +1,4 @@
-import {escapeHTML as h,indiaDate,timeLabel,dateLabel,can,seedState} from './demo-core.mjs';
+import {escapeHTML as h,indiaDate,timeLabel,dateLabel,can,seedState,SLOTS} from './demo-core.mjs';
 import {CONCERNS,CHANNELS,normalizePhone,validPhone,patientsMatching,onLeave,validateDetails,csvExport,migrateClinicState} from './clinic-core.mjs';
 import {compressPhoto} from './photo-store.mjs';
 import {request} from './account.mjs';
@@ -9,7 +9,7 @@ const q=(s,r=document)=>r.querySelector(s), qa=(s,r=document)=>[...r.querySelect
 let state=migrateClinicState(seedState());
 Object.assign(state,{patients:[],appointments:[],prescriptions:[],notifications:[],trash:[],audit:[],slots:[],leaves:[]});
 let user=null, publicSlots=[], bookingWeek=0, scheduleDate=indiaDate(), editingSlot=null, authResume=false, patientAccount=false;
-let authAppointments=false,revision=-1n, sessionGeneration=0, busy=false;
+let authAppointments=false,revision=-1n, sessionGeneration=0, busy=false, sampleSlotsActive=false;
 const photoSrc=p=>p?.src||'assets/nature.jpg';
 function accept(payload){
   user=payload.user;
@@ -174,7 +174,7 @@ function renderBooking(){
   if(active?.tagName==='INPUT'||active?.tagName==='TEXTAREA')try{selStart=active.selectionStart;selEnd=active.selectionEnd;}catch{}
   let html=bookingHead();const week=weekFor(indiaDate(),bookingWeek);
   if(draft.step===1){
-    html+=`<form id="slot-form"><fieldset class="mode-choice"><legend class="sr-only">Consultation type</legend><label><input type="radio" name="mode" value="clinic" ${draft.mode==='clinic'?'checked':''}> In-clinic <small>₹500 · Pay at clinic</small></label><label><input type="radio" name="mode" value="video" ${draft.mode==='video'?'checked':''}> Video consultation <small>₹700 · Payment due</small></label></fieldset><div class="week-controls"><button type="button" data-action="book-prev" ${bookingWeek===0?'disabled':''}>Previous week</button><button type="button" data-action="book-next" ${bookingWeek>=52?'disabled':''}>Next week</button></div><div class="calendar-top"><strong>Choose your day</strong><span>${dateLabel(week[0].key)} — ${dateLabel(week[6].key)} · IST</span></div><div class="week-grid">${week.map(d=>`<button type="button" class="day-box ${draft.date===d.key?'selected':''}" data-action="choose-day" data-id="${d.key}" ${d.past?'disabled':''} aria-pressed="${draft.date===d.key}"><span>${d.day}</span><strong>${d.number}</strong>${onLeave(d.key,state.leaves)?'<small>Leave</small>':''}</button>`).join('')}</div><div class="slot-label">Choose a start time <small>30-minute slots · India Standard Time</small></div><div class="time-grid" id="live-times">${slotButtons()}</div><div id="duration-options">${durationOptions()}</div><p class="availability-note" id="availability-note"></p><p id="slot-error" class="form-error" role="alert"></p><label for="mobile">Mobile number</label><div class="mobile-input"><span>+91</span><input id="mobile" name="phone" type="tel" inputmode="numeric" pattern="[6-9][0-9]{9}" maxlength="16" autocomplete="tel-national" placeholder="9000000000" value="${h(draft.phone)}" required data-phone></div><small id="mobile-help" class="field-help">10 digits, starting with 6–9. Country code and spaces are handled automatically.</small><label>Preferred contact method<select name="channel">${CHANNELS.map(c=>`<option value="${c}" ${draft.channel===c?'selected':''}>${c==='sms'?'SMS':c==='whatsapp'?'WhatsApp':'Email'} </option>`).join('')}</select></label><button class="button primary full-width" type="submit">Continue to patient details</button></form>`;
+    html+=`<form id="slot-form"><fieldset class="mode-choice"><legend class="sr-only">Consultation type</legend><label><input type="radio" name="mode" value="clinic" ${draft.mode==='clinic'?'checked':''}> In-clinic <small>₹500 · Pay at clinic</small></label><label><input type="radio" name="mode" value="video" ${draft.mode==='video'?'checked':''}> Video consultation <small>₹700 · Payment due</small></label></fieldset><div class="week-controls"><button type="button" data-action="book-prev" ${bookingWeek===0?'disabled':''}>Previous week</button><button type="button" data-action="book-next" ${bookingWeek>=52?'disabled':''}>Next week</button></div><div class="calendar-top"><strong>Choose your day</strong><span>${dateLabel(week[0].key)} — ${dateLabel(week[6].key)} · IST</span></div><div class="week-grid">${week.map(d=>`<button type="button" class="day-box ${draft.date===d.key?'selected':''}" data-action="choose-day" data-id="${d.key}" ${d.past?'disabled':''} aria-pressed="${draft.date===d.key}"><span>${d.day}</span><strong>${d.number}</strong>${onLeave(d.key,state.leaves)?'<small>Leave</small>':''}</button>`).join('')}</div><div class="slot-label">Choose a start time <small>30-minute slots · India Standard Time</small></div><div class="time-grid" id="live-times">${slotButtons()}</div><div id="duration-options">${durationOptions()}</div><p class="availability-note" id="availability-note">${sampleSlotsActive?'Sample availability':''}</p><p id="slot-error" class="form-error" role="alert"></p><label for="mobile">Mobile number</label><div class="mobile-input"><span>+91</span><input id="mobile" name="phone" type="tel" inputmode="numeric" pattern="[6-9][0-9]{9}" maxlength="16" autocomplete="tel-national" placeholder="9000000000" value="${h(draft.phone)}" required data-phone></div><small id="mobile-help" class="field-help">10 digits, starting with 6–9. Country code and spaces are handled automatically.</small><label>Preferred contact method<select name="channel">${CHANNELS.map(c=>`<option value="${c}" ${draft.channel===c?'selected':''}>${c==='sms'?'SMS':c==='whatsapp'?'WhatsApp':'Email'} </option>`).join('')}</select></label><button class="button primary full-width" type="submit">Continue to patient details</button></form>`;
   }else if(draft.step===2){
     html+=`<div class="selected-slot">${icon('calendar')} ${dateLabel(draft.date)} · ${bookingTime()} · ${draft.mode==='video'?'Video · ₹700':'In-clinic · ₹500'}<span>+91 ${h(draft.phone)}</span></div><form id="patient-form" class="patient-details-form"><div class="form-grid"><label>Patient name<input name="name" autocomplete="name" placeholder="Full name" minlength="2" maxlength="80" data-name value="${h(draft.name)}" required></label><label>Age (years, optional)<input name="age" type="text" inputmode="numeric" pattern="[0-9]{1,3}" maxlength="3" data-digits value="${h(draft.age)}"></label><label>Gender (optional)<select name="gender"><option value="">Select an option</option>${[['female','Female'],['male','Male'],['other','Other'],['undisclosed','Prefer not to say']].map(([v,l])=>`<option value="${v}" ${draft.gender===v?'selected':''}>${l}</option>`).join('')}</select></label><label>Visit type<select name="visitType"><option value="first">First visit</option><option value="followup" ${draft.visitType==='followup'?'selected':''}>Follow-up</option></select></label><label>Email ${draft.mode==='video'||draft.channel==='email'?'(required)':'(optional)'}<input name="email" type="email" maxlength="160" autocomplete="email" value="${h(draft.email)}" ${draft.mode==='video'||draft.channel==='email'?'required':''} placeholder="patient@example.com"></label><label>City (optional)<input name="city" maxlength="80" value="${h(draft.city)}" placeholder="City / town"></label></div><label>Concern / existing diagnosis<select name="concern">${CONCERNS.map(c=>`<option ${draft.concern===c?'selected':''}>${h(c)}</option>`).join('')}</select></label><small class="field-help">Select the concern you wish to discuss.</small><label>Symptoms / reason for visit<textarea name="symptoms" rows="3" minlength="3" maxlength="1500" placeholder="What is troubling you? Include any existing diagnosis." required>${h(draft.symptoms)}</textarea></label><label>How long have you had this concern? (optional)<input name="duration" maxlength="120" value="${h(draft.duration)}" placeholder="e.g. Two weeks"></label><div class="form-grid"><label>Current medicines & medical history (optional)<textarea name="history" maxlength="2000" rows="2" placeholder="Existing treatment or relevant conditions">${h(draft.history)}</textarea></label><label>Allergies (optional)<textarea name="allergies" maxlength="1000" rows="2" placeholder="Known medicine / food allergies">${h(draft.allergies)}</textarea></label></div><label class="check-row"><input type="checkbox" name="consent" required ${draft.consent?'checked':''}><span>${draft.staff?'Patient has agreed':'I agree'} to this appointment and to being contacted via ${h(draft.channel)}.</span></label><p id="details-error" class="form-error" role="alert"></p><div class="dialog-actions">${btn('booking-back','Back','type="button"')}<button class="button primary" type="submit">${'Review appointment'}</button></div></form>`;
   }else{
@@ -228,6 +228,7 @@ document.addEventListener('submit',event=>{
   if(form.id==='slot-form'){
     event.preventDefault();rememberBooking();draft.phone=normalizePhone(draft.phone);
     if(!validPhone(draft.phone)||!selectedSlots().length){q('#slot-error').textContent='Choose an available start time, duration and valid mobile number.';return;}
+    if(sampleSlotsActive){q('#slot-error').textContent='Sample slots are for viewing only.';return;}
     if(!user){authResume=true;openAuth();return;}
     draft.step=2;renderBooking();
   }
@@ -412,19 +413,38 @@ function updateBookingChoices(){
   if(!q('#duration-slider',options))options.innerHTML=durationOptions();
   updateDurationSlider();
 }
+function sampleSlotsForWeek(){
+  return weekFor(indiaDate(),bookingWeek).filter(day=>!day.past).flatMap(day=>SLOTS.map(time=>({
+    id:`sample-${day.key}-${time}`,
+    date:day.key,
+    time,
+    end:timeAfter(time,SLOT_MINUTES)
+  })));
+}
 async function refreshSlots(){
   const requestId=++slotsRequest;
   try{
-    const data=await request('slots');
+    let usingSample=sampleSlotsActive&&!user;
+    let slots;
+    if(usingSample)slots=sampleSlotsForWeek();
+    else{
+      try{slots=(await request('slots')).slots;}
+      catch(error){
+        if(error.status!==404||user)throw error;
+        usingSample=true;
+        slots=sampleSlotsForWeek();
+      }
+    }
     if(requestId!==slotsRequest)return;
-    publicSlots=data.slots;
+    sampleSlotsActive=usingSample;
+    publicSlots=slots;
     if(draft?.step===1&&booking.open){
       if(draft.slotId&&!publicSlots.some(s=>s.id===draft.slotId&&s.date===draft.date&&s.time===draft.time)){
         clearSlotSelection();q('#slot-error').textContent='The selected start time is no longer available.';
       }else if(draft.slotId&&draft.durationMinutes&&!selectedSlots().length){
         clearSlotSelection();q('#slot-error').textContent='That duration is no longer available. Choose a start time and duration again.';
       }
-      updateBookingChoices();q('#availability-note').textContent='';
+      updateBookingChoices();q('#availability-note').textContent=usingSample?'Sample availability':'';
     }
   }catch{
     if(requestId!==slotsRequest)return;
@@ -636,4 +656,4 @@ async function checkSession(){
 if(sessionChannel)sessionChannel.onmessage=checkSession;
 setInterval(()=>{if(!document.hidden)checkSession();},30000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkSession();});
-renderPublic();setRole('patient');reloadState().then(()=>{if(user?.role!=='patient'&&user)setRole(user.role);}).catch(error=>notify(error.message));
+renderPublic();setRole('patient');reloadState().then(()=>{if(user?.role!=='patient'&&user)setRole(user.role);}).catch(error=>{if(error.status!==404)notify(error.message);});
